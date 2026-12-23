@@ -1,0 +1,251 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { PermissionsAndroid } from 'react-native';
+import type { PlanAnswer, RideDetails } from '../src/core/answers';
+import { courseOf, placesOnRail, pointOnPath } from '../src/guide/course';
+import type { TripUpdate } from '../src/guide/guideState';
+import { guide } from '../src/guide/guideState';
+import { navigation } from '../src/state/navigation';
+import { messagesFor } from '../src/text/messages';
+import type { OptionsAnswer } from '../src/trip/journeys';
+import { contract } from './contracts';
+import {
+  CENTER,
+  READY,
+  STATION,
+  core,
+  failure,
+  preparePhone,
+  settle,
+  start,
+} from './phone';
+
+jest.mock('../src/text/messages', () => ({
+  ...jest.requireActual('../src/text/messages'),
+  phoneLanguage: jest.fn(),
+}));
+
+type Example = {
+  course: object;
+  updates: { at: string; update: TripUpdate }[];
+};
+const example = contract('guide') as unknown as Example;
+const updateAt = (at: string) =>
+  example.updates.find(other => other.at === at)!.update;
+
+const option = (contract<PlanAnswer>('plan').answer as OptionsAnswer)
+  .journeys[0][0];
+const details = [contract<RideDetails>('ride').answer];
+const day = '2026-06-10';
+const course = courseOf({
+  option,
+  details,
+  from: CENTER,
+  to: STATION,
+  day,
+  timeZone: 'America/Sao_Paulo',
+});
+
+let listening: ((text: string) => void) | undefined;
+const ask = jest.spyOn(PermissionsAndroid, 'requestMultiple');
+
+beforeEach(() => {
+  preparePhone();
+  ask.mockResolvedValue({} as never);
+  core.onTripUpdate.mockImplementation(listener => {
+    listening = listener as typeof listening;
+    return { remove: jest.fn() } as never;
+  });
+});
+afterEach(() => jest.useRealTimers());
+
+async function openTrip() {
+  const app = await start();
+  await act(async () => {
+    navigation.set(current => ({
+      ...current,
+      from: CENTER,
+      to: STATION,
+      screens: [
+        { name: 'start' },
+        { name: 'trip', options: [option], chosen: 0, day },
+      ],
+    }));
+  });
+  await settle();
+  return app;
+}
+
+async function openRunning(at: string, change: Partial<TripUpdate> = {}) {
+  core.currentTrip.mockResolvedValue({
+    course: JSON.stringify(course),
+    update: JSON.stringify({ ...updateAt(at), ...change }),
+  });
+  await start();
+}
+
+const receive = (text: string) => act(async () => listening!(text));
+
+const press = (label: string) => fireEvent.press(screen.getByText(label));
+
+it('writes the course that Rust reads', () => {
+  const written = JSON.parse(JSON.stringify(course));
+  expect(written).toMatchObject({ day, timeZone: 'America/Sao_Paulo' });
+  expect(Object.keys(written)).toEqual(
+    expect.arrayContaining(Object.keys(example.course)),
+  );
+  expect(written.rides[0].stops[0].second).toBe(
+    option.steps.find(step => step.step === 'ride')!.departure,
+  );
+});
+
+it('explains and asks for permission before the first trip', async () => {
+  core.tripReadiness.mockReturnValue({ ...READY, isAllowed: false });
+  await openTrip();
+  await press('Tell me when to get off');
+  expect(screen.getByText(/Stay attentive/)).toBeOnTheScreen();
+  expect(ask).not.toHaveBeenCalled();
+
+  await press('Start the trip');
+  await settle();
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(core.startTrip).not.toHaveBeenCalled();
+  expect(screen.getByText(/cannot know when to tell you/)).toBeOnTheScreen();
+
+  core.tripReadiness.mockReturnValue(READY);
+  await press('Start the trip');
+  await settle();
+  expect(core.startTrip).toHaveBeenCalledTimes(1);
+  expect(core.writeNote).toHaveBeenCalledWith('guide-notice', 'seen');
+  expect(screen.getByText('Starting the trip')).toBeOnTheScreen();
+});
+
+it('starts without precise location only after saying what is lost', async () => {
+  core.tripReadiness.mockReturnValue({
+    ...READY,
+    isPrecise: false,
+    canAlert: false,
+  });
+  await openTrip();
+  await press('Tell me when to get off');
+  await press('Start the trip');
+  await settle();
+  expect(core.startTrip).not.toHaveBeenCalled();
+  expect(screen.getByText(/follows only the timetable/)).toBeOnTheScreen();
+  expect(screen.getByText(/Notifications are off/)).toBeOnTheScreen();
+  await press('Start anyway');
+  await settle();
+  expect(core.startTrip).toHaveBeenCalledTimes(1);
+});
+
+it('starts at once when everything was already accepted', async () => {
+  core.readNote.mockImplementation(name =>
+    name === 'guide-notice' ? 'seen' : null,
+  );
+  await openTrip();
+  await press('Tell me when to get off');
+  await settle();
+  expect(ask).not.toHaveBeenCalled();
+  expect(core.startTrip).toHaveBeenCalledTimes(1);
+});
+
+it('says so when the trip cannot start', async () => {
+  core.readNote.mockImplementation(name =>
+    name === 'guide-notice' ? 'seen' : null,
+  );
+  core.startTrip.mockRejectedValue(failure('unexpected'));
+  await openTrip();
+  await press('Tell me when to get off');
+  await settle();
+  expect(
+    screen.getByText('Something went wrong. Try again.'),
+  ).toBeOnTheScreen();
+  expect(guide.get()).toBeNull();
+});
+
+it('shows again the trip that was going on', async () => {
+  await openRunning('riding');
+  const { stopsLeft } = updateAt('riding');
+  expect(
+    screen.getByText(messagesFor('en').stopsUntil(stopsLeft + 1)),
+  ).toBeOnTheScreen();
+  expect(screen.queryByTestId('lit-sign')).toBeNull();
+});
+
+it('lights the sign when it is time to get off', async () => {
+  await openRunning('getOff');
+  expect(screen.getByTestId('lit-sign')).toBeOnTheScreen();
+  expect(screen.getByText('Get off at the next stop')).toBeOnTheScreen();
+});
+
+it('says that without GPS it follows the timetable', async () => {
+  await openRunning('lost');
+  expect(screen.getByText(/Without GPS\. The app/)).toBeOnTheScreen();
+});
+
+it.each([
+  [{ isOffPath: true }, /left the path/],
+  [{ hasPassed: true }, 'You passed your stop'],
+])('offers another way after %j', async (change, text) => {
+  await openRunning('riding', change);
+  expect(screen.getByText(text)).toBeOnTheScreen();
+  core.locate.mockResolvedValue({ ...CENTER, accuracy: 10 });
+  await press('Find another way from here');
+  await settle();
+  expect(core.endTrip).toHaveBeenCalledTimes(1);
+  expect(navigation.get().to?.name).toBe(STATION.name);
+  expect(guide.get()).toBeNull();
+});
+
+it('ends only after a confirmation', async () => {
+  await openRunning('riding');
+  await press('End trip');
+  expect(core.endTrip).not.toHaveBeenCalled();
+  await press('Continue');
+  await press('End trip');
+  await press('End trip');
+  expect(core.endTrip).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Where to?')).toBeOnTheScreen();
+});
+
+it('leaves the trip open from the start screen', async () => {
+  await openRunning('riding');
+  await fireEvent.press(screen.getByLabelText('Back'));
+  await press('Trip in progress');
+  expect(screen.getByText('End trip')).toBeOnTheScreen();
+});
+
+it('says that the person arrived, and closes when ended elsewhere', async () => {
+  await openRunning('riding');
+  await receive(
+    JSON.stringify({
+      ...updateAt('riding'),
+      isOver: true,
+      events: [{ event: 'over', isArrival: true }],
+    }),
+  );
+  expect(screen.getByText('You arrived')).toBeOnTheScreen();
+  await press('Done');
+  expect(core.endTrip).not.toHaveBeenCalled();
+  expect(screen.getByText('Where to?')).toBeOnTheScreen();
+});
+
+it('closes the trip ended by the notification', async () => {
+  await openRunning('riding');
+  await receive('');
+  expect(guide.get()).toBeNull();
+  expect(screen.getByText('Where to?')).toBeOnTheScreen();
+});
+
+it('puts stops and bus where they are', () => {
+  const at = (lon: number) => ({ lat: 0, lon });
+  expect(placesOnRail([at(0), at(1), at(4)])).toEqual([0, 0.25, 1]);
+  expect(placesOnRail([at(0), at(0)])).toEqual([0, 0]);
+  const path: [number, number][] = [
+    [0, 0],
+    [1, 0],
+    [4, 0],
+  ];
+  expect(pointOnPath(path, 0)).toEqual(at(0));
+  expect(pointOnPath(path, 0.625)).toEqual(at(2.5));
+  expect(pointOnPath(path, 1)).toEqual(at(4));
+});

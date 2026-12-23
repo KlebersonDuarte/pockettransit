@@ -1,4 +1,5 @@
 import type { PlanAnswer, RideDetails } from '../src/core/answers';
+import { courseRides } from '../src/guide/course';
 import type { Position } from '../src/map/shape';
 import { boundsOf, partOf, shapeOf } from '../src/map/shape';
 import type { OptionsAnswer } from '../src/trip/journeys';
@@ -45,7 +46,7 @@ it('joins the ride with its path', () => {
   const from = { name: 'a', lat: -19.9, lon: -43.9 };
   const to = { name: 'b', lat: -19.9, lon: -43.88 };
 
-  const shape = shapeOf(option, [ride], from, to);
+  const shape = shapeOf(from, courseRides(option, [ride]), to);
 
   expect(shape.tubes).toEqual([ride.path]);
   expect(shape.stops).toHaveLength(2);

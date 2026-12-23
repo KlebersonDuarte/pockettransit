@@ -30,6 +30,7 @@ import {
   useTheme,
 } from '../theme/theme';
 import { LinePlate } from '../trip/LinePlate';
+import { Icon } from '../ui/Icon';
 import { useText } from '../ui/useText';
 import { cityMapStyle } from './cityMapStyle';
 import type { Scene } from './scene';
@@ -75,7 +76,7 @@ export function CityMap(props: Props) {
     () => cityMapStyle(city.mapPath, scheme, language),
     [city.mapPath, scheme, language],
   );
-  const { from, to, shape, focus } = scene;
+  const { from, to, shape, bus, focus } = scene;
   const part = useDrawing(shape);
   const tubes = useMemo(
     () => linesOf(partOf(shape?.tubes ?? [], part)),
@@ -297,6 +298,13 @@ export function CityMap(props: Props) {
             <View style={styles.from} />
           </Marker>
         )}
+        {bus && (
+          <Marker id="bus" lngLat={[bus.lon, bus.lat]}>
+            <View testID="bus" style={styles.bus}>
+              <Icon name="bus" color={RAIL_OUTLINE} size={24} />
+            </View>
+          </Marker>
+        )}
         {(to ?? focus) && (
           <Destination key={keyOf(to ?? focus)} at={(to ?? focus)!} />
         )}
@@ -336,6 +344,13 @@ function Destination({ at }: { at: Point }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  bus: {
+    padding: 5,
+    borderRadius: 12,
+    borderWidth: 3,
+    borderColor: RAIL_OUTLINE,
+    backgroundColor: RAIL,
+  },
   from: {
     width: 24,
     height: 24,

@@ -17,6 +17,11 @@ jest.mock('../src/native/NativeTransitCore', () => ({
     readNote: jest.fn(),
     writeNote: jest.fn(),
     onDownloadProgress: jest.fn(),
+    tripReadiness: jest.fn(),
+    startTrip: jest.fn(),
+    endTrip: jest.fn(),
+    currentTrip: jest.fn(),
+    onTripUpdate: jest.fn(),
   },
 }));
 jest.mock('@maplibre/maplibre-react-native', () => {

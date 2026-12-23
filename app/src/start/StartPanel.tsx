@@ -8,7 +8,8 @@ import {
   toggleTrip,
 } from '../favorites/favorites';
 import type { Spot } from '../state/navigation';
-import { chooseSpot, go, planBetween } from '../state/navigation';
+import { guide, isRunning } from '../guide/guideState';
+import { chooseSpot, go, openGuide, planBetween } from '../state/navigation';
 import { type, useTheme } from '../theme/theme';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
@@ -21,6 +22,7 @@ export function StartPanel() {
   const { colors } = useTheme();
   const { messages } = useText();
   const saved = favorites.use();
+  const running = guide.use();
   const [isEditing, setIsEditing] = useState(false);
   const canEdit =
     saved.home || saved.work || saved.places.length || saved.trips.length;
@@ -56,6 +58,14 @@ export function StartPanel() {
         </Touch>
       }
     >
+      {isRunning(running) && (
+        <Row
+          icon="bus"
+          title={messages.tripRunning}
+          detail={messages.tripTo(running!.course.destination.name)}
+          onPress={openGuide}
+        />
+      )}
       <View style={styles.anchors}>
         <Anchor field="home" spot={saved.home} isEditing={editing} />
         <Anchor field="work" spot={saved.work} isEditing={editing} />

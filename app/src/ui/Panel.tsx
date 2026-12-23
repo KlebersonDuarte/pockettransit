@@ -14,11 +14,13 @@ import { useLayout } from './useLayout';
 type Props = {
   header?: ReactNode;
   hasRail?: boolean;
-  children: ReactNode;
+  /** The main action, always in sight. */
+  footer?: ReactNode;
+  children?: ReactNode;
 };
 
 /** The part of the screen that the thumb reaches. */
-export function Panel({ header, hasRail = false, children }: Props) {
+export function Panel({ header, hasRail = false, footer, children }: Props) {
   const { colors } = useTheme();
   const { isSideBySide } = useLayout();
   const insets = useSafeAreaInsets();
@@ -50,11 +52,22 @@ export function Panel({ header, hasRail = false, children }: Props) {
           styles.content,
           sides,
           !header && styles.noHeader,
-          { paddingBottom: insets.bottom + 20 },
+          footer ? styles.aboveFooter : { paddingBottom: insets.bottom + 20 },
         ]}
       >
         {children}
       </ScrollView>
+      {footer && (
+        <View
+          style={[
+            styles.footer,
+            sides,
+            { paddingBottom: insets.bottom + 14, borderColor: colors.line },
+          ]}
+        >
+          {footer}
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -66,6 +79,8 @@ const styles = StyleSheet.create({
   noHeader: { paddingTop: 18 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   content: { gap: 12 },
+  aboveFooter: { paddingBottom: 12 },
+  footer: { paddingTop: 12, borderTopWidth: 1.5 },
   rail: {
     height: 16,
     marginTop: -8,
