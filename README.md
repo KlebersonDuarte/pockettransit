@@ -4,7 +4,7 @@ Public transport directions calculated on the phone, without internet.
 
 PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off. The first city is Belo Horizonte, Brazil.
 
-**Status:** in development. Parts 1 to 3 of 7 are ready: an offline map with Rust code inside a React Native application, the converter that turns a public timetable into a compact city package, and the route calculation. The screens that use it come in part 4.
+**Status:** in development. Parts 1 to 4 of 7 are ready: a person downloads a city, finds a trip without internet and sees it on the map, step by step. The guided trip with an alert before the stop comes in part 5.
 
 ## Structure
 
@@ -15,6 +15,7 @@ PocketTransit downloads a city once and answers in airplane mode: which bus to t
 | `rust/bindings`, `rust/bindgen` | Layer that exposes the core to Kotlin |
 | `rust/converter` | Command that creates a city package |
 | `cities/` | One configuration file for each city |
+| `contracts/` | Example questions and answers between Rust and the screens, checked by the tests of both |
 | `tools/` | Independent check of a package and independent route calculator |
 | `scripts/` | Build scripts used locally and in CI |
 
@@ -49,6 +50,19 @@ python tools/check_package.py data/bh.zip data/out/belo-horizonte
 | Porto Alegre | 42 MB of stop times | 0.5 MB + 0.3 MB of places | 28,896 | 4 s, 78 MB |
 
 Measured in December 2026. The same source always creates identical bytes. The last command compares random trips with the original files and shares no code with the converter.
+
+## Serve the cities to a phone
+
+The application downloads the city from `http://127.0.0.1:4080`. On a phone or virtual phone connected by USB, `adb reverse` brings it to this computer.
+
+```bash
+docker compose up -d cities
+curl http://127.0.0.1:4080/v1/cities/belo-horizonte/manifest
+adb reverse tcp:4080 tcp:4080
+adb install app/android/app/build/outputs/apk/release/app-release.apk
+```
+
+After the download, the application works with the server and the network turned off. To use another address, build with `-PcitiesServer=https://…`. Without HTTPS, only this computer is accepted.
 
 ## Calculate routes
 
