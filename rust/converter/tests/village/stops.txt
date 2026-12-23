@@ -1,0 +1,9 @@
+stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,wheelchair_boarding
+a,"Praça Central, 10",-19.900000,-43.900000,0,,1
+b,Rua  das   Flores 20,-19.900000,-43.898000,,,0
+c,Escola,-19.900000,-43.890000,0,,2
+d,Estação Norte plataforma 1,-19.900000,-43.880000,0,station,0
+e,Mirante,-19.895000,-43.890000,0,,
+far,Outra cidade,-20.500000,-43.880000,0,,
+unused,Ponto esquecido,-19.890000,-43.880000,0,,
+station,Estação Norte,-19.900000,-43.880000,1,,1

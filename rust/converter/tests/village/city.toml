@@ -1,0 +1,20 @@
+id = "vila-ficticia"
+name = "Vila Fictícia"
+time_zone = "America/Sao_Paulo"
+most_ignored_trips_percent = 60.0
+
+[area]
+south = -19.95
+west = -43.95
+north = -19.85
+east = -43.85
+
+[timetable]
+url = "https://example.org/gtfs"
+license = "CC0-1.0"
+credit = "Invented for tests"
+
+[map]
+url = "https://example.org/map"
+license = "CC0-1.0"
+credit = "Invented for tests"

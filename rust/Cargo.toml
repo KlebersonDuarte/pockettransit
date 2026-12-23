@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core", "bindings", "bindgen"]
+members = ["core", "bindings", "bindgen", "converter"]
 
 [workspace.package]
 version = "0.1.0"

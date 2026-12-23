@@ -1,0 +1,115 @@
+pub mod build;
+pub mod config;
+pub mod error;
+pub mod gtfs;
+pub mod places;
+pub mod report;
+mod text;
+
+use std::fs::{self, File};
+use std::io::{BufReader, Write};
+use std::path::{Path, PathBuf};
+
+use transit_core::day::Day;
+use transit_core::places::Places;
+use transit_core::timetable::Timetable;
+
+use config::City;
+use error::{ConvertError, Result};
+use gtfs::Feed;
+use report::{Outlook, Report};
+
+pub struct Package {
+    pub timetable: Vec<u8>,
+    pub places: Vec<u8>,
+    pub report: Report,
+}
+
+pub fn convert(city: &City, timetable: &Path, map: &Path, today: Day) -> Result<Package> {
+    let open = |path: &Path| {
+        File::open(path).map_err(|error| ConvertError::unreadable(path.display(), error))
+    };
+    let feed = Feed::read(BufReader::new(open(timetable)?), city)?;
+    let (timetable, timetable_report) = build::timetable(&feed, city)?;
+    drop(feed);
+    if timetable.info.last_day < today {
+        return Err(ConvertError::Expired(timetable.info.last_day));
+    }
+    let map = fs::read(map).map_err(|error| ConvertError::unreadable(map.display(), error))?;
+    let places = places::places(&map, &city.area)?;
+
+    let timetable_bytes = timetable.encode()?;
+    let places_bytes = places.encode()?;
+    if Timetable::decode(&timetable_bytes)? != timetable || Places::decode(&places_bytes)? != places
+    {
+        return Err(ConvertError::NotReproduced);
+    }
+    let report = Report {
+        city: city.name.clone(),
+        timetable_source: city.timetable.clone(),
+        map_source: city.map.clone(),
+        timetable: timetable_report,
+        outlook: Outlook::new(&timetable, today),
+        first_day: timetable.info.first_day,
+        last_day: timetable.info.last_day,
+        lines: timetable.lines.len(),
+        stops: timetable.stops.len(),
+        patterns: timetable.patterns.len(),
+        profiles: timetable.profiles.len(),
+        walk_links: timetable.walk_links.len(),
+        paths: timetable.paths.len(),
+        neighbourhoods: places.neighbourhoods.len(),
+        places: places.places.len(),
+        timetable_bytes: timetable_bytes.len(),
+        places_bytes: places_bytes.len(),
+    };
+    Ok(Package {
+        timetable: timetable_bytes,
+        places: places_bytes,
+        report,
+    })
+}
+
+impl Package {
+    /// Replaces the previous files only after every new one is complete on the disk.
+    pub fn save(&self, folder: &Path) -> Result<()> {
+        let report = self.report.to_string();
+        let files: [(&str, &[u8]); 3] = [
+            ("timetable.ptk", &self.timetable),
+            ("places.ptk", &self.places),
+            ("report.txt", report.as_bytes()),
+        ];
+        fs::create_dir_all(folder)
+            .map_err(|error| ConvertError::unreadable(folder.display(), error))?;
+        let mut unfinished = Unfinished(Vec::new());
+        for (name, bytes) in files {
+            let path = folder.join(format!("{name}.partial"));
+            unfinished.0.push(path.clone());
+            write_whole(&path, bytes)
+                .map_err(|error| ConvertError::unreadable(path.display(), error))?;
+        }
+        for (name, _) in files {
+            let partial = folder.join(format!("{name}.partial"));
+            fs::rename(&partial, folder.join(name))
+                .map_err(|error| ConvertError::unreadable(partial.display(), error))?;
+        }
+        unfinished.0.clear();
+        Ok(())
+    }
+}
+
+fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = File::create(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+struct Unfinished(Vec<PathBuf>);
+
+impl Drop for Unfinished {
+    fn drop(&mut self) {
+        for path in &self.0 {
+            let _ = fs::remove_file(path);
+        }
+    }
+}

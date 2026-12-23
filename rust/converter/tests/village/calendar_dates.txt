@@ -1,0 +1,4 @@
+service_id,date,exception_type
+week,20260907,2
+sunday,20260907,1
+party,20260620,1

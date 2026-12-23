@@ -85,6 +85,18 @@ impl Service {
     }
 }
 
+impl Timetable {
+    /// Whether the source says something specific about the date, such as a holiday.
+    pub fn describes(&self, day: Day) -> bool {
+        self.services.iter().any(|service| {
+            service
+                .exceptions
+                .binary_search_by_key(&day, |(date, _)| *date)
+                .is_ok()
+        })
+    }
+}
+
 /// Seconds since the departure from the first stop of the trip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct StopTime {

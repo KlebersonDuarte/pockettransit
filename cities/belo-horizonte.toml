@@ -1,0 +1,20 @@
+id = "belo-horizonte"
+name = "Belo Horizonte"
+time_zone = "America/Sao_Paulo"
+most_ignored_trips_percent = 1.0
+
+[area]
+south = -20.04
+west = -44.07
+north = -19.77
+east = -43.85
+
+[timetable]
+url = "https://dados.pbh.gov.br/dataset?q=gtfs"
+license = "CC-BY"
+credit = "Prefeitura de Belo Horizonte"
+
+[map]
+url = "https://build.protomaps.com"
+license = "ODbL-1.0"
+credit = "OpenStreetMap contributors"
