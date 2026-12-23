@@ -19,11 +19,12 @@ import { useLayout } from '../ui/useLayout';
 import type { Piece } from './journeys';
 import { LinePlate } from './LinePlate';
 import type { RailItem } from './rail';
-import { layoutRail, tubePath } from './rail';
+import { HIGH, layoutRail, tubePath } from './rail';
 
 const HEIGHT = 58;
 const EDGE = 9;
 const STRAP_SPACE = 15;
+const PLATE_HALF = 14;
 
 type Props = { pieces: Piece[]; delay?: number };
 
@@ -46,6 +47,7 @@ export function Handrail({ pieces, delay = 0 }: Props) {
     );
   }, [delay, drawn, width]);
 
+  const room = Math.max(0, PLATE_HALF * fontScale - HIGH);
   const drawing = useAnimatedStyle(() => ({ width: drawn.value * width }));
   const rides = pieces.flatMap(piece =>
     piece.kind === 'ride' ? [piece.ride] : [],
@@ -65,8 +67,10 @@ export function Handrail({ pieces, delay = 0 }: Props) {
         </View>
       )}
       {items && (
-        <Animated.View style={[styles.window, drawing]}>
-          <View style={{ width }}>
+        <Animated.View
+          style={[styles.window, { height: HEIGHT + 2 * room }, drawing]}
+        >
+          <View style={{ width, marginTop: room }}>
             <Svg width={width} height={HEIGHT}>
               <Tube
                 items={items}
@@ -84,7 +88,7 @@ export function Handrail({ pieces, delay = 0 }: Props) {
                       {
                         left: item.x + EDGE,
                         width: item.width,
-                        top: item.y - 14 * Math.max(1, fontScale),
+                        top: item.y - PLATE_HALF * Math.max(1, fontScale),
                       },
                     ]}
                   >
@@ -172,7 +176,7 @@ function Straps({ item, color }: { item: RailItem; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  window: { height: HEIGHT, overflow: 'hidden' },
+  window: { overflow: 'hidden' },
   plate: { position: 'absolute', alignItems: 'center' },
   plates: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

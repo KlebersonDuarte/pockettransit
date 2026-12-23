@@ -4,15 +4,24 @@ import argparse
 import csv
 import datetime
 import io
+import json
 import pathlib
 import random
 import re
 import struct
 import sys
+import unicodedata
 import zipfile
 import zlib
 
 EPOCH = datetime.date(1970, 1, 1)
+SHORT_FORMS = {
+    "pca": "praca",
+    "av": "avenida",
+    "rod": "rodovia",
+    "tv": "travessa",
+    "al": "alameda",
+}
 
 
 class Reader:
@@ -195,8 +204,11 @@ def source_calls(archive, wanted):
     return calls
 
 
-def clean(text):
-    return " ".join(text.split())
+def spelled(name):
+    """The words of a name without accents, capital letters, punctuation and short forms."""
+    letters = unicodedata.normalize("NFD", name.lower())
+    letters = "".join(letter for letter in letters if not unicodedata.combining(letter))
+    return [SHORT_FORMS.get(word, word) for word in re.findall(r"[a-z0-9]+", letters)]
 
 
 def compare(row, calls, days, package, misplaced):
@@ -204,7 +216,7 @@ def compare(row, calls, days, package, misplaced):
     problems = []
     if (row["route_id"], int(row["direction_id"] or 0)) != (line, direction):
         problems.append("line or direction")
-    if clean(row["trip_headsign"]) != headsign:
+    if spelled(row["trip_headsign"]) != spelled(headsign):
         problems.append("headsign")
     if days != runs:
         problems.append("days")
@@ -235,15 +247,20 @@ def compare(row, calls, days, package, misplaced):
     return problems
 
 
+def timetable_of(city):
+    manifest = json.loads((city / "manifest").read_text("utf-8"))
+    return city / json.loads(manifest["payload"])["version"] / "timetable.ptk"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("timetable", type=pathlib.Path)
-    parser.add_argument("package", type=pathlib.Path, help="folder with timetable.ptk")
+    parser.add_argument("package", type=pathlib.Path, help="folder of the city")
     parser.add_argument("--trips", type=int, default=3000)
     parser.add_argument("--seed", type=int, default=18)
     arguments = parser.parse_args()
 
-    first, last, package = read_package(arguments.package / "timetable.ptk")
+    first, last, package = read_package(timetable_of(arguments.package))
     report = (arguments.package / "report.txt").read_text("utf-8")
     ignored = int(re.search(r"Trips ignored: (\d+)", report)[1])
     misplaced = set(re.findall(r"^    (\S+) .*, in ", report, re.M))

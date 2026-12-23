@@ -53,16 +53,22 @@ export function formatDay(
   return `${messages.weekdays[weekdayOf(day)]} ${Number(day.slice(8))}`;
 }
 
-/** Time of a second counted from a day, naming the day when it is another one. */
+/** Day of a second counted from another day. */
+export function dayOf(second: number, day: string): string {
+  return plusDays(day, Math.floor(second / DAY_SECONDS));
+}
+
+/** Names the day only when it is not the one that the person already sees. */
 export function formatTime(
   second: number,
   day: string,
   today: string,
   messages: Messages,
+  seen = today,
 ): string {
-  const actual = plusDays(day, Math.floor(second / DAY_SECONDS));
+  const actual = dayOf(second, day);
   const time = clockTime(second);
-  return actual === today
+  return actual === seen
     ? time
     : `${time} ${formatDay(actual, today, messages)}`;
 }

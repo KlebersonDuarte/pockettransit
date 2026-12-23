@@ -14,6 +14,7 @@ import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { Row } from '../ui/Row';
 import { IconButton, TextButton, Touch } from '../ui/Touch';
+import { useLayout } from '../ui/useLayout';
 import { useText } from '../ui/useText';
 
 export function StartPanel() {
@@ -115,6 +116,7 @@ type AnchorProps = {
 function Anchor({ field, spot, isEditing }: AnchorProps) {
   const { colors } = useTheme();
   const { messages } = useText();
+  const { fontScale } = useLayout();
   const name = messages[field];
   const add = field === 'home' ? messages.addHome : messages.addWork;
   const press = () => {
@@ -123,7 +125,7 @@ function Anchor({ field, spot, isEditing }: AnchorProps) {
     else chooseSpot('to', spot);
   };
   return (
-    <View style={styles.anchorSpace}>
+    <View style={[styles.anchorSpace, { flexBasis: 140 * fontScale }]}>
       <Touch
         onPress={press}
         accessibilityLabel={
@@ -175,7 +177,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   anchors: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  anchorSpace: { flexGrow: 1, flexBasis: 140 },
+  anchorSpace: { flexGrow: 1 },
   anchor: {
     minHeight: 60,
     flexDirection: 'row',

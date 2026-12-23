@@ -276,6 +276,8 @@ export function CityMap(props: Props) {
             key={`${index}-${plate.number}-${plate.at}`}
             id={`plate-${index}`}
             lngLat={plate.at}
+            anchor={plate.isRaised ? 'bottom' : 'center'}
+            offset={plate.isRaised ? [0, -16] : [0, 0]}
           >
             <LinePlate
               line={{ number: plate.number, name: '', color: plate.color }}

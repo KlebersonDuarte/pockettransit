@@ -4,13 +4,23 @@ import { isRide } from '../trip/journeys';
 
 export type Position = [number, number];
 
+type Plate = {
+  number: string;
+  color: string;
+  at: Position;
+  /** Too little space on the tube: the plate stands above it. */
+  isRaised: boolean;
+};
+
 export type TripShape = {
   tubes: Position[][];
   walks: Position[][];
   joints: Position[];
   stops: Position[];
-  plates: { number: string; color: string; at: Position }[];
+  plates: Plate[];
 };
+
+const SHORT_PART = 0.3;
 
 const positionOf = ({ lat, lon }: Point): Position => [lon, lat];
 
@@ -46,8 +56,13 @@ export function shapeOf(
       number: step.line.number,
       color: step.line.color,
       at: tube[Math.floor(tube.length / 2)],
+      isRaised: false,
     });
   }
+  const whole = spanOf([...shape.tubes, ...shape.walks].flat());
+  shape.plates.forEach((plate, index) => {
+    plate.isRaised = spanOf(shape.tubes[index]) < whole * SHORT_PART;
+  });
   return shape;
 }
 
@@ -62,6 +77,11 @@ export function boundsOf(positions: Position[]): Bounds {
     Math.max(...lons),
     Math.max(...lats),
   ];
+}
+
+function spanOf(positions: Position[]): number {
+  const [west, south, east, north] = boundsOf(positions);
+  return Math.hypot(east - west, north - south);
 }
 
 const lengthOf = (path: Position[]) =>

@@ -74,7 +74,7 @@ After the download, the application works with the server and the network turned
 python -m venv .venv && . .venv/bin/activate && pip install -r tools/oracle/requirements.txt
 python tools/oracle/oracle.py searches data/bh.zip data/out/belo-horizonte data/searches.tsv
 (cd rust && cargo run --release -p transit-core --example search -- \
-  ../data/out/belo-horizonte/timetable.ptk ../data/searches.tsv ../data/answers.tsv)
+  ../data/out/belo-horizonte/*/timetable.ptk ../data/searches.tsv ../data/answers.tsv)
 python tools/oracle/oracle.py compare data/bh.zip data/out/belo-horizonte data/searches.tsv data/answers.tsv
 ```
 

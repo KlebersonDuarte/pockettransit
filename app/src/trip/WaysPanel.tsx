@@ -31,6 +31,7 @@ import {
   formatDistance,
   formatDuration,
   formatTime,
+  dayOf,
 } from '../text/format';
 import { RAIL, type, useTheme } from '../theme/theme';
 import { Panel } from '../ui/Panel';
@@ -423,7 +424,10 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const pieces = useMemo(() => piecesOf(first), [first]);
   const delay = Math.min(index, 5) * 60;
   const about = isEstimated(first) ? '~' : '';
-  const write = (second: number) => formatTime(second, day, today, messages);
+  const firstDay = dayOf(first.departure, day);
+  const write = (second: number) =>
+    formatTime(second, day, today, messages, firstDay);
+  const departure = formatTime(first.departure, day, today, messages, day);
   const next = others
     .slice(0, NEXT_TIMES)
     .map(option => write(option.departure));
@@ -436,10 +440,7 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const lines = pieces.flatMap(piece =>
     piece.kind === 'ride' ? [piece.ride.line.number] : [],
   );
-  const times = messages.between(
-    `${about}${write(first.departure)}`,
-    write(first.arrival),
-  );
+  const times = messages.between(`${about}${departure}`, write(first.arrival));
 
   return (
     <Animated.View entering={FadeInDown.duration(260).delay(delay)}>

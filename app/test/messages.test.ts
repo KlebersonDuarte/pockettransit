@@ -58,6 +58,13 @@ it('names the day of a time after midnight', () => {
   expect(formatDay('2027-01-02', today, pt)).toBe('sáb 2');
 });
 
+it('does not repeat a day that the person already sees', () => {
+  const seen = '2027-01-02';
+  expect(formatTime(60, seen, today, pt, seen)).toBe('00:01');
+  expect(formatTime(86_460, seen, today, pt, seen)).toBe('00:01 dom 3');
+  expect(formatTime(-60, '2027-01-01', today, pt, seen)).toBe('23:59 hoje');
+});
+
 it('writes dates in the order of each language', () => {
   expect(formatDate('2026-12-24', 'pt')).toBe('24/12/2026');
   expect(formatDate('2026-12-24', 'en')).toBe('12/24/2026');

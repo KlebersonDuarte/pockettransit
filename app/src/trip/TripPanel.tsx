@@ -22,7 +22,12 @@ import { favorites, isFavoriteTrip, toggleTrip } from '../favorites/favorites';
 import { lastingSpot } from '../favorites/lasting';
 import type { Spot } from '../state/navigation';
 import { chooseDeparture, go, goBack } from '../state/navigation';
-import { formatDistance, formatDuration, formatTime } from '../text/format';
+import {
+  dayOf,
+  formatDistance,
+  formatDuration,
+  formatTime,
+} from '../text/format';
 import {
   METAL,
   RAIL,
@@ -54,7 +59,10 @@ export function TripPanel(props: Props) {
   const { colors } = useTheme();
   const { messages } = useText();
   const option = options[chosen];
-  const write = (second: number) => formatTime(second, day, now.day, messages);
+  const firstDay = dayOf(option.departure, day);
+  const write = (second: number) =>
+    formatTime(second, day, now.day, messages, firstDay);
+  const departure = formatTime(option.departure, day, now.day, messages);
   const elapsed = secondsBetween({ day, second: 0 }, now);
   const hasLeft = option.departure < elapsed;
   const about = isEstimated(option);
@@ -71,7 +79,7 @@ export function TripPanel(props: Props) {
             </Text>
             <Text style={[type.time, ink]}>
               {messages.between(
-                `${about ? '~' : ''}${write(option.departure)}`,
+                `${about ? '~' : ''}${departure}`,
                 write(option.arrival),
               )}
             </Text>
