@@ -1,4 +1,7 @@
-import type { StyleSpecification } from '@maplibre/maplibre-react-native';
+import type {
+  FilterSpecification,
+  StyleSpecification,
+} from '@maplibre/maplibre-react-native';
 import { DARK, LIGHT, layers } from '@protomaps/basemaps';
 import type { Flavor } from '@protomaps/basemaps';
 import type { Scheme } from '../theme/theme';
@@ -61,6 +64,39 @@ const flavors: Record<Scheme, Flavor> = {
   },
 };
 
+const LANDMARKS = [
+  'park',
+  'garden',
+  'peak',
+  'zoo',
+  'aerodrome',
+  'station',
+  'ferry_terminal',
+  'stadium',
+  'university',
+  'library',
+  'townhall',
+  'museum',
+  'theatre',
+];
+
+function passengerLayers(scheme: Scheme, language: string) {
+  return layers('city', flavors[scheme], { lang: language })
+    .filter(layer => layer.id !== 'places_locality')
+    .map(layer =>
+      layer.id === 'pois' && 'filter' in layer
+        ? {
+            ...layer,
+            filter: [
+              'all',
+              ['in', ['get', 'kind'], ['literal', LANDMARKS]],
+              layer.filter,
+            ] as FilterSpecification,
+          }
+        : layer,
+    );
+}
+
 export function cityMapStyle(
   mapPath: string,
   scheme: Scheme,
@@ -77,6 +113,6 @@ export function cityMapStyle(
         attribution: '© OpenStreetMap',
       },
     },
-    layers: layers('city', flavors[scheme], { lang: language }),
+    layers: passengerLayers(scheme, language),
   };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -31,6 +31,14 @@ export function WalkScreen() {
   const { destination, walk, choose } = useWalk(PRACA_DA_LIBERDADE, PRACA_SETE);
   const [fitRequest, setFitRequest] = useState(0);
   const showWalk = useCallback(() => setFitRequest(value => value + 1), []);
+  const previousLayout = useRef(sideBySide);
+
+  useEffect(() => {
+    if (previousLayout.current === sideBySide) return;
+    previousLayout.current = sideBySide;
+    const afterLayout = setTimeout(showWalk, 250);
+    return () => clearTimeout(afterLayout);
+  }, [sideBySide, showWalk]);
 
   return (
     <View
@@ -68,6 +76,13 @@ export function WalkScreen() {
             </Pressable>
           </Animated.View>
         )}
+        <View
+          pointerEvents="none"
+          style={[
+            styles.statusBar,
+            { height: insets.top, backgroundColor: colors.background },
+          ]}
+        />
         {map.state.status === 'preparing' && (
           <View style={styles.notice}>
             <Text style={[type.title, styles.center, { color: colors.text }]}>
@@ -87,7 +102,11 @@ export function WalkScreen() {
           </View>
         )}
       </View>
-      <View style={sideBySide ? styles.side : styles.bottom}>
+      <View
+        style={
+          sideBySide ? [styles.side, { paddingTop: insets.top }] : styles.bottom
+        }
+      >
         <WalkPanel
           walk={walk}
           language={language}
@@ -115,6 +134,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 6,
   },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0.86 },
   notice: { flex: 1, justifyContent: 'center', padding: 28, gap: 18 },
   center: { textAlign: 'center' },
 });

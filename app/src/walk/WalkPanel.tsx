@@ -6,6 +6,7 @@ import { type, useTheme } from '../theme/theme';
 import { Handrail } from './Handrail';
 import { StopButton } from './StopButton';
 import type { WalkState } from './useWalk';
+import { isSamePlace } from './useWalk';
 
 type Props = {
   walk: WalkState;
@@ -20,16 +21,15 @@ export function WalkPanel(props: Props) {
   const { walk, language, messages, mapReady, insets, onShowWalk } = props;
   const { colors } = useTheme();
   const ink = { color: colors.text };
+  const seconds =
+    walk.estimate && !isSamePlace(walk.estimate) ? walk.estimate.seconds : 0;
 
   return (
     <Animated.View
       entering={SlideInDown.duration(420)}
       style={[styles.panel, { backgroundColor: colors.sheet }]}
     >
-      <Handrail
-        seconds={walk.estimate?.seconds ?? 0}
-        swing={walk.destination}
-      />
+      <Handrail seconds={seconds} swing={walk.destination} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -75,7 +75,7 @@ function WalkAnswer({ walk, language, messages }: AnswerProps) {
     );
   }
   if (!walk.estimate) return <View style={styles.answerSpace} />;
-  if (walk.estimate.meters === 0) {
+  if (isSamePlace(walk.estimate)) {
     return (
       <Text style={[type.body, ink]} accessibilityLiveRegion="polite">
         {messages.samePlace}

@@ -79,8 +79,8 @@ it('ignores a late answer of an older touch', async () => {
   expect(screen.queryByText('100 m')).toBeNull();
 });
 
-it('explains a touch on the origin', async () => {
-  core.walkingEstimate.mockResolvedValue({ meters: 0, seconds: 0 });
+it.each([0, 19])('explains a touch %d m from the origin', async meters => {
+  core.walkingEstimate.mockResolvedValue({ meters, seconds: meters });
 
   await render(<App />);
 
@@ -115,4 +115,23 @@ it('explains a phone that cannot start the calculation', async () => {
   await render(<App />);
 
   expect(await screen.findByText(/could not start/)).toBeOnTheScreen();
+});
+
+it('keeps the chosen point when the screen is created again', async () => {
+  const first = await render(<App />);
+  await screen.findByTestId('map');
+  await touchMap(-43.94, -19.93);
+  await first.unmount();
+  core.walkingEstimate.mockClear();
+
+  await render(<App />);
+  await screen.findByTestId('map');
+
+  expect(core.walkingEstimate).toHaveBeenCalledTimes(1);
+  expect(core.walkingEstimate).toHaveBeenCalledWith(
+    -19.932,
+    -43.938,
+    -19.93,
+    -43.94,
+  );
 });

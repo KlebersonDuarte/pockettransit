@@ -18,6 +18,16 @@ describe.each(['light', 'dark'] as const)('%s map style', scheme => {
     });
   });
 
+  it('shows landmarks instead of shops', () => {
+    const pois = style.layers.find(layer => layer.id === 'pois');
+    const filter = JSON.stringify(
+      (pois as { filter: unknown[] } | undefined)?.filter[1],
+    );
+
+    expect(filter).toContain('station');
+    expect(filter).not.toMatch(/post_office|building|supermarket/);
+  });
+
   it('uses icons that are inside the app', () => {
     const sprite = (style.sprite as string).replace('asset://', '');
     for (const file of ['.json', '.png', '@2x.json', '@2x.png']) {
