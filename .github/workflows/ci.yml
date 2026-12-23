@@ -65,6 +65,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@d9d69bd53b82c40a04b07db222e699e178d0a04e # v6.5.0
+        with:
+          cache-read-only: false
       - name: Android NDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
@@ -72,7 +74,7 @@ jobs:
       - run: cargo install cargo-ndk --version 4.1.2 --locked
       - run: ./scripts/build-apk.sh
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         with:
           name: pockettransit-apk
           path: app/android/app/build/outputs/apk/release/app-release.apk
