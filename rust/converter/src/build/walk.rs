@@ -10,11 +10,7 @@ pub fn walk_links(stops: &[Stop]) -> Vec<WalkLink> {
     let mut by_latitude: Vec<(i32, u16, Point)> = stops
         .iter()
         .zip(0..=u16::MAX)
-        .filter_map(|(stop, index)| {
-            let lat = f64::from(stop.position.lat_e6) / 1e6;
-            let lon = f64::from(stop.position.lon_e6) / 1e6;
-            Some((stop.position.lat_e6, index, Point::new(lat, lon).ok()?))
-        })
+        .map(|(stop, index)| (stop.position.lat_e6, index, Point::from(stop.position)))
         .collect();
     by_latitude.sort_unstable_by_key(|(lat, index, _)| (*lat, *index));
 

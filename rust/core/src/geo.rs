@@ -1,8 +1,9 @@
 use std::fmt;
 
+use crate::timetable::Coordinate;
+
 const EARTH_RADIUS_METERS: f64 = 6_371_008.8;
 const STREET_FACTOR: f64 = 1.3;
-const WALKING_METERS_PER_SECOND: f64 = 1.2;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Point {
@@ -36,6 +37,14 @@ impl Point {
         }
     }
 
+    pub fn lat(self) -> f64 {
+        self.lat
+    }
+
+    pub fn lon(self) -> f64 {
+        self.lon
+    }
+
     fn straight_meters_to(self, other: Self) -> f64 {
         let half_lat = (other.lat - self.lat).to_radians() / 2.0;
         let half_lon = (other.lon - self.lon).to_radians() / 2.0;
@@ -45,10 +54,25 @@ impl Point {
     }
 }
 
+impl From<Coordinate> for Point {
+    fn from(position: Coordinate) -> Self {
+        Self {
+            lat: f64::from(position.lat_e6) / 1e6,
+            lon: f64::from(position.lon_e6) / 1e6,
+        }
+    }
+}
+
 pub fn walking_estimate(from: Point, to: Point) -> WalkingEstimate {
-    let meters = from.straight_meters_to(to) * STREET_FACTOR;
-    WalkingEstimate {
-        meters: meters.round() as u32,
-        seconds: (meters / WALKING_METERS_PER_SECOND).ceil() as u32,
+    WalkingEstimate::of_meters((from.straight_meters_to(to) * STREET_FACTOR).round() as u32)
+}
+
+impl WalkingEstimate {
+    /// Time at 1.2 meters per second.
+    pub fn of_meters(meters: u32) -> Self {
+        Self {
+            meters,
+            seconds: (meters * 5).div_ceil(6),
+        }
     }
 }
