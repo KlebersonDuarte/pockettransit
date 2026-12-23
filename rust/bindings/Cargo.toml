@@ -1,0 +1,17 @@
+[package]
+name = "transit-bindings"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "transit_core_ffi"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+thiserror = "2"
+transit-core = { path = "../core" }
+uniffi.workspace = true
