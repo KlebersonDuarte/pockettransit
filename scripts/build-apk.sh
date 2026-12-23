@@ -9,6 +9,6 @@ cd "$root/app"
 [ -d node_modules ] || npm ci
 
 cd android
-./gradlew --no-daemon testReleaseUnitTest assembleRelease
+./gradlew --no-daemon :app:testReleaseUnitTest :app:assembleRelease
 
 "$root/scripts/check-apk.sh" app/build/outputs/apk/release/app-release.apk
