@@ -1,0 +1,28 @@
+<resources>
+    <string name="trip_channel">Viagem em andamento</string>
+    <string name="alert_channel">Hora de descer</string>
+    <string name="alert_channel_about">Vibra e toca antes do ponto em que você desce.</string>
+    <string name="take_line">Pegue a linha %1$s</string>
+    <string name="take_line_text">Em %1$s, %2$s</string>
+    <string name="leave_at">Desça em %1$s</string>
+    <string name="next_stop">%1$s. Próximo: %2$s</string>
+    <string name="next_short">Próximo ponto</string>
+    <string name="walk_to">Caminhe até %1$s</string>
+    <string name="last_walk">Última parte da viagem</string>
+    <string name="by_timetable">Sem GPS, pelo horário. %1$s</string>
+    <string name="get_off_title">Hora de descer</string>
+    <string name="get_off_text">Desça no próximo ponto: %1$s</string>
+    <string name="get_off_estimated">Sem GPS. Pelo horário, seu ponto é o próximo: %1$s. Confira lá fora.</string>
+    <string name="passed_title">Você passou do seu ponto</string>
+    <string name="passed_text">Desça quando puder. Seu ponto era %1$s.</string>
+    <string name="off_path_title">Fora do caminho da viagem</string>
+    <string name="off_path_text">O ônibus mudou o trajeto ou não é a linha certa. Toque para ver.</string>
+    <string name="interrupted_title">O aviso da viagem parou</string>
+    <string name="interrupted_text">Toque para continuar a viagem.</string>
+    <string name="end_trip">Encerrar viagem</string>
+    <plurals name="stops_left">
+        <item quantity="one">Falta %1$d ponto</item>
+        <item quantity="many">Faltam %1$d pontos</item>
+        <item quantity="other">Faltam %1$d pontos</item>
+    </plurals>
+</resources>

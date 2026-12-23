@@ -1,3 +1,28 @@
 <resources>
-    <string name="app_name">PocketTransit</string>
+    <string name="app_name" translatable="false">PocketTransit</string>
+    <string name="trip_channel">Trip in progress</string>
+    <string name="alert_channel">Time to get off</string>
+    <string name="alert_channel_about">Vibrates and rings before the stop where you get off.</string>
+    <string name="take_line">Take line %1$s</string>
+    <string name="take_line_text">At %1$s, %2$s</string>
+    <string name="leave_at">Get off at %1$s</string>
+    <string name="next_stop">%1$s. Next: %2$s</string>
+    <string name="next_short">Next stop</string>
+    <string name="walk_to">Walk to %1$s</string>
+    <string name="last_walk">Last part of the trip</string>
+    <string name="by_timetable">No GPS, by the timetable. %1$s</string>
+    <string name="get_off_title">Time to get off</string>
+    <string name="get_off_text">Get off at the next stop: %1$s</string>
+    <string name="get_off_estimated">No GPS. By the timetable, your stop is next: %1$s. Check outside.</string>
+    <string name="passed_title">You passed your stop</string>
+    <string name="passed_text">Get off when you can. Your stop was %1$s.</string>
+    <string name="off_path_title">Off the path of the trip</string>
+    <string name="off_path_text">The bus took another way, or it is not the right line. Tap to see.</string>
+    <string name="interrupted_title">The trip alert stopped</string>
+    <string name="interrupted_text">Tap to continue the trip.</string>
+    <string name="end_trip">End trip</string>
+    <plurals name="stops_left">
+        <item quantity="one">%1$d stop left</item>
+        <item quantity="other">%1$d stops left</item>
+    </plurals>
 </resources>

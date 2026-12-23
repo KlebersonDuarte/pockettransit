@@ -11,6 +11,10 @@ import io.github.klebersonduarte.pockettransit.city.CityFailure
 import io.github.klebersonduarte.pockettransit.city.CityManifest
 import io.github.klebersonduarte.pockettransit.city.CityStore
 import io.github.klebersonduarte.pockettransit.city.HttpCityServer
+import io.github.klebersonduarte.pockettransit.guide.CurrentTrip
+import io.github.klebersonduarte.pockettransit.guide.TripNotifications
+import io.github.klebersonduarte.pockettransit.guide.TripService
+import io.github.klebersonduarte.pockettransit.guide.TripStore
 import io.github.klebersonduarte.pockettransit.place.PhoneLocation
 import io.github.klebersonduarte.pockettransit.specs.NativeTransitCoreSpec
 import java.io.File
@@ -27,6 +31,11 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
     private val isCancelled = AtomicBoolean()
 
     @Volatile private var city: City? = null
+    private val tellTrip: (String?) -> Unit = { emitOnTripUpdate(it.orEmpty()) }
+
+    init {
+        CurrentTrip.listen(tellTrip)
+    }
 
     override fun openCity(promise: Promise) = answer(files, promise) {
         store.installed()?.let(::open)
@@ -80,11 +89,42 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
         }
     }
 
+    override fun tripReadiness(): WritableMap {
+        val phone = PhoneLocation(context)
+        return Arguments.createMap().apply {
+            putBoolean("isAllowed", phone.isAllowed)
+            putBoolean("isPrecise", phone.isPrecise)
+            putBoolean("isLocationOn", phone.isOn)
+            putBoolean("canAlert", TripNotifications.canAlert(context))
+        }
+    }
+
+    override fun startTrip(course: String, promise: Promise) = answer(files, promise) {
+        TripService.start(context, course)
+        null
+    }
+
+    override fun endTrip() = TripService.end(context)
+
+    /** A trip that the phone interrupted continues here, because only an open application can start it. */
+    override fun currentTrip(promise: Promise) = answer(files, promise) {
+        val running = CurrentTrip.state
+        val course = running?.course ?: TripStore(context.filesDir).read()?.course?.json
+        if (course != null && running == null) TripService.resume(context)
+        course?.let {
+            Arguments.createMap().apply {
+                putString("course", it)
+                putString("update", running?.update)
+            }
+        }
+    }
+
     override fun readNote(name: String): String? = notes().getString(name, null)
 
     override fun writeNote(name: String, text: String?) = notes().edit().putString(name, text).apply()
 
     override fun invalidate() {
+        CurrentTrip.forget(tellTrip)
         isCancelled.set(true)
         files.shutdown()
         questions.shutdown()
