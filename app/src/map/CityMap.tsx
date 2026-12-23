@@ -15,7 +15,11 @@ import {
   useState,
 } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
+import Animated, {
+  FadeOut,
+  useReducedMotion,
+  ZoomIn,
+} from 'react-native-reanimated';
 import type { Point } from '../core/answers';
 import type { City } from '../core/transitCore';
 import {
@@ -297,6 +301,16 @@ export function CityMap(props: Props) {
           <Destination key={keyOf(to ?? focus)} at={(to ?? focus)!} />
         )}
       </Map>
+      {!isLoaded && (
+        <Animated.View
+          pointerEvents="none"
+          exiting={FadeOut.duration(260)}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: colors.background },
+          ]}
+        />
+      )}
     </View>
   );
 }

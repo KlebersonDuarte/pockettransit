@@ -59,6 +59,7 @@ it('names the day of a time after midnight', () => {
 });
 
 it('does not repeat a day that the person already sees', () => {
+  const today = '2026-12-31';
   const seen = '2027-01-02';
   expect(formatTime(60, seen, today, pt, seen)).toBe('00:01');
   expect(formatTime(86_460, seen, today, pt, seen)).toBe('00:01 dom 3');
