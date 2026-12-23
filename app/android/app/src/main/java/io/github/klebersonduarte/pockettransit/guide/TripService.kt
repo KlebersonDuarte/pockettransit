@@ -24,6 +24,9 @@ class TripService : Service() {
 
     private var session: TripSession? = null
 
+    @Volatile
+    private var lastStart = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -39,10 +42,11 @@ class TripService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStart = startId
         if (intent?.action == END) {
             work.post {
                 store.clear()
-                finish()
+                if (startId == lastStart) finish()
             }
             return START_NOT_STICKY
         }
@@ -110,12 +114,13 @@ class TripService : Service() {
     }
 
     private fun finish(isTold: Boolean = false) {
+        val start = lastStart
         session = null
         location.stop()
         notifications.dismissAlert()
         if (!isTold) CurrentTrip.end()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(start)
     }
 
     private class RustFollower(course: String, saved: String?, second: Long) : Follower {
