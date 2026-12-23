@@ -1,12 +1,52 @@
+import type { CityOffer, OpenCity } from '../native/NativeTransitCore';
 import NativeTransitCore from '../native/NativeTransitCore';
+import type {
+  Departures,
+  FoundPlace,
+  Holiday,
+  Moment,
+  PlanAnswer,
+  Point,
+  RideDetails,
+  When,
+} from './answers';
 
-export type Place = { lat: number; lon: number };
-export type WalkingEstimate = { meters: number; seconds: number };
-export type CoreFailure = 'storage_full' | 'core_unavailable' | 'unexpected';
+export type { OpenCity };
 
-const KNOWN_FAILURES: readonly string[] = ['storage_full', 'core_unavailable'];
+export type Failure =
+  | 'offline'
+  | 'wrong_answer'
+  | 'damaged'
+  | 'newer_version'
+  | 'storage_full'
+  | 'cancelled'
+  | 'core_unavailable'
+  | 'location_denied'
+  | 'location_off'
+  | 'location_timeout'
+  | 'unexpected';
 
-function requireCore() {
+const FAILURES: readonly string[] = [
+  'offline',
+  'wrong_answer',
+  'damaged',
+  'newer_version',
+  'storage_full',
+  'cancelled',
+  'core_unavailable',
+  'location_denied',
+  'location_off',
+  'location_timeout',
+] satisfies Failure[];
+
+export function failureOf(error: unknown): Failure {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && FAILURES.includes(code)
+    ? (code as Failure)
+    : 'unexpected';
+}
+
+function core() {
   if (!NativeTransitCore) {
     throw Object.assign(new Error('Native core is missing'), {
       code: 'core_unavailable',
@@ -15,21 +55,126 @@ function requireCore() {
   return NativeTransitCore;
 }
 
-export async function prepareBundledCity(): Promise<string> {
-  const { mapPath } = await requireCore().prepareBundledCity();
-  return mapPath;
+async function ask<Answer>(question: object): Promise<Answer> {
+  return JSON.parse(await core().ask(JSON.stringify(question)));
 }
 
-export async function estimateWalk(
-  from: Place,
-  to: Place,
-): Promise<WalkingEstimate> {
-  return requireCore().walkingEstimate(from.lat, from.lon, to.lat, to.lon);
+export type Source = { url: string; license: string; credit: string };
+
+export type CityManifest = {
+  name: string;
+  version: string;
+  createdOn: string;
+  lastDay: string;
+  area: { south: number; west: number; north: number; east: number };
+  sources: { timetable: Source; map: Source };
+  files: { name: string; bytes: number }[];
+};
+
+export type City = {
+  manifest: CityManifest;
+  timeZone: string;
+  mapPath: string;
+  stopsPath: string;
+};
+
+export function totalBytes(manifest: CityManifest): number {
+  return manifest.files.reduce((total, file) => total + file.bytes, 0);
 }
 
-export function failureOf(error: unknown): CoreFailure {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === 'string' && KNOWN_FAILURES.includes(code)
-    ? (code as CoreFailure)
-    : 'unexpected';
+async function describe(open: OpenCity): Promise<City> {
+  const info = await ask<{ timeZone: string }>({ ask: 'info' });
+  return {
+    manifest: JSON.parse(open.manifest),
+    timeZone: info.timeZone,
+    mapPath: open.mapPath,
+    stopsPath: open.stopsPath,
+  };
+}
+
+export async function openCity(): Promise<City | null> {
+  const open = await core().openCity();
+  return open && describe(open);
+}
+
+export async function offerCity(): Promise<
+  Omit<CityOffer, 'manifest'> & { manifest: CityManifest }
+> {
+  const offer = await core().offerCity();
+  return { ...offer, manifest: JSON.parse(offer.manifest) };
+}
+
+export async function downloadCity(
+  onProgress: (percent: number) => void,
+): Promise<City> {
+  const subscription = core().onDownloadProgress(onProgress);
+  try {
+    return await describe(await core().downloadCity());
+  } finally {
+    subscription.remove();
+  }
+}
+
+export function cancelDownload() {
+  NativeTransitCore?.cancelDownload();
+}
+
+export async function locate(): Promise<Point & { accuracy: number }> {
+  return core().locate();
+}
+
+export function readNote(name: string): string | null {
+  return NativeTransitCore?.readNote(name) ?? null;
+}
+
+export function writeNote(name: string, text: string | null) {
+  NativeTransitCore?.writeNote(name, text);
+}
+
+export function findPlaces(
+  text: string,
+  near: Point | null,
+): Promise<FoundPlace[]> {
+  return ask({ ask: 'find', text, near: near && pointOf(near), limit: 20 });
+}
+
+export function nearestStop(point: Point): Promise<FoundPlace | null> {
+  return ask({ ask: 'nearestStop', point: pointOf(point) });
+}
+
+export function planTrip(question: {
+  from: Point;
+  to: Point;
+  moment: Moment;
+  when: When;
+  holiday: Holiday;
+}): Promise<PlanAnswer> {
+  return ask({
+    ask: 'plan',
+    ...question,
+    from: pointOf(question.from),
+    to: pointOf(question.to),
+  });
+}
+
+export function departuresOf(
+  stop: number,
+  moment: Moment,
+  holiday: Holiday,
+): Promise<Departures> {
+  return ask({ ask: 'departures', stop, moment, holiday });
+}
+
+export function rideDetails(ride: {
+  pattern: number;
+  trip: number;
+  board: number;
+  leave: number;
+}): Promise<RideDetails> {
+  const { pattern, trip, board, leave } = ride;
+  return ask({ ask: 'ride', pattern, trip, board, leave });
+}
+
+function pointOf({ lat, lon }: Point): Point {
+  return { lat, lon };
 }

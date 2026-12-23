@@ -12,6 +12,9 @@ const palettes = {
     stop: '#C8102E',
     onStop: '#FFFFFF',
     stopEdge: '#8E0A20',
+    line: '#E3C9D2',
+    quiet: '#6B4A66',
+    pressed: '#F6E6EA',
   },
   dark: {
     background: '#2E1030',
@@ -21,11 +24,16 @@ const palettes = {
     stop: '#FF6B7D',
     onStop: '#2E1030',
     stopEdge: '#B83A4C',
+    line: '#6D4872',
+    quiet: '#D9BFD6',
+    pressed: '#5C3A61',
   },
 };
 
 export const RAIL = '#FF7F2A';
 export const RAIL_OUTLINE = '#2E1030';
+export const RAIL_SHINE = '#FFC59B';
+export const METAL = '#D9CFD8';
 
 export type Colors = (typeof palettes)['light'];
 
@@ -49,10 +57,16 @@ const reading = (weight: number): TextStyle => ({
 });
 
 export const type = {
-  figure: { ...display(850, 110), fontSize: 46, lineHeight: 52 },
+  city: { ...display(850, 125), fontSize: 40, lineHeight: 44 },
+  question: { ...display(780, 112), fontSize: 26, lineHeight: 32 },
+  figure: { ...display(800, 100), fontSize: 28, lineHeight: 34 },
   title: { ...display(700), fontSize: 20, lineHeight: 26 },
-  distance: { ...display(600, 90), fontSize: 22, lineHeight: 28 },
+  time: { ...display(650, 92), fontSize: 18, lineHeight: 24 },
+  plate: { ...display(800, 82), fontSize: 16, lineHeight: 20 },
+  wheel: { ...display(700, 100), fontSize: 30, lineHeight: 48 },
+  strong: { ...reading(700), fontSize: 17, lineHeight: 23 },
   body: { ...reading(400), fontSize: 16, lineHeight: 23 },
   button: { ...reading(700), fontSize: 17, lineHeight: 24 },
+  small: { ...reading(450), fontSize: 14, lineHeight: 20 },
   credit: { ...reading(500), fontSize: 12, lineHeight: 16 },
 } satisfies Record<string, TextStyle>;

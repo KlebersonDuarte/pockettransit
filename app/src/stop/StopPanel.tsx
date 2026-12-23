@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import type { Departures, LineDepartures, Moment } from '../core/answers';
+import { secondsBetween } from '../core/clock';
+import type { Failure } from '../core/transitCore';
+import { departuresOf, failureOf } from '../core/transitCore';
+import {
+  favorites,
+  isFavoritePlace,
+  togglePlace,
+} from '../favorites/favorites';
+import { chooseSpot, goBack, navigation } from '../state/navigation';
+import { formatTime } from '../text/format';
+import { type, useTheme } from '../theme/theme';
+import { LinePlate } from '../trip/LinePlate';
+import { Icon } from '../ui/Icon';
+import { Panel } from '../ui/Panel';
+import { StopButton } from '../ui/StopButton';
+import { showToast } from '../ui/toast';
+import { IconButton, TextButton } from '../ui/Touch';
+import { useText } from '../ui/useText';
+
+const SOON_SECONDS = 3600;
+
+type Answer = { departures: Departures; moment: Moment };
+
+export function useDepartures(stop: number | null, now: Moment) {
+  const { holiday } = navigation.use();
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const { day } = now;
+  const minute = Math.floor(now.second / 60);
+
+  useEffect(() => {
+    if (stop === null) return;
+    let isCurrent = true;
+    const moment = { day, second: minute * 60 };
+    departuresOf(stop, moment, holiday).then(
+      departures => {
+        if (!isCurrent) return;
+        setAnswer({ departures, moment });
+        setFailure(null);
+      },
+      error => isCurrent && setFailure(failureOf(error)),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [stop, day, minute, holiday]);
+
+  const isAnswered = answer?.departures.stop.stop === stop;
+  return { answer: isAnswered ? answer : null, failure };
+}
+
+type Props = {
+  answer: Answer | null;
+  failure: Failure | null;
+  now: Moment;
+};
+
+export function StopPanel({ answer, failure, now }: Props) {
+  const { colors } = useTheme();
+  const { messages } = useText();
+  const saved = favorites.use();
+  const ink = { color: colors.text };
+  const stop = answer?.departures.stop;
+  const spot = stop && { name: stop.name, lat: stop.lat, lon: stop.lon };
+  const isSaved = spot ? isFavoritePlace(saved, spot) : false;
+  const wheelchair = answer?.departures.wheelchair;
+
+  return (
+    <Panel
+      header={
+        <View style={styles.header}>
+          <IconButton icon="back" label={messages.back} onPress={goBack} />
+          <View style={styles.grow}>
+            <Text accessibilityRole="header" style={[type.title, ink]}>
+              {stop?.name ?? messages.stop}
+            </Text>
+          </View>
+          {spot && (
+            <IconButton
+              icon="star"
+              isOn={isSaved}
+              label={isSaved ? messages.forgetPlace : messages.savePlace}
+              onPress={() => {
+                if (!togglePlace(spot)) showToast(messages.favoritesFull);
+              }}
+            />
+          )}
+        </View>
+      }
+    >
+      {failure && (
+        <Text accessibilityRole="alert" style={[type.body, ink]}>
+          {messages.failures[failure]}
+        </Text>
+      )}
+      {typeof wheelchair === 'boolean' && (
+        <View style={styles.wheelchair}>
+          <Icon name="wheelchair" color={colors.structure} />
+          <Text style={[type.body, styles.grow, ink]}>
+            {wheelchair ? messages.wheelchairYes : messages.wheelchairNo}
+          </Text>
+        </View>
+      )}
+      {answer && spot && (
+        <>
+          <Text accessibilityRole="header" style={[type.strong, ink]}>
+            {messages.nextBuses}
+          </Text>
+          {answer.departures.lines.length === 0 && (
+            <Text style={[type.body, ink]}>{messages.noBuses}</Text>
+          )}
+          {answer.departures.lines.map((line, index) => (
+            <Animated.View
+              key={`${line.line.number}-${line.headsign}`}
+              entering={FadeInDown.duration(200).delay(Math.min(index, 8) * 30)}
+            >
+              <Departing line={line} moment={answer.moment} now={now} />
+            </Animated.View>
+          ))}
+          <StopButton
+            label={messages.goHere}
+            onPress={() => chooseSpot('to', spot)}
+          />
+          <TextButton
+            label={messages.leaveHere}
+            onPress={() => chooseSpot('from', spot)}
+          />
+        </>
+      )}
+    </Panel>
+  );
+}
+
+type DepartingProps = { line: LineDepartures; moment: Moment; now: Moment };
+
+function Departing({ line, moment, now }: DepartingProps) {
+  const { colors } = useTheme();
+  const { messages } = useText();
+  const { day } = moment;
+  const elapsed = secondsBetween({ day, second: 0 }, now);
+  const [first, ...others] = line.times;
+  if (!first) return null;
+  const write = (time: { second: number; isEstimated: boolean }) =>
+    `${time.isEstimated ? '~' : ''}${formatTime(
+      time.second,
+      day,
+      now.day,
+      messages,
+    )}`;
+  const left = first.second - elapsed;
+  return (
+    <View accessible style={[styles.departing, { borderColor: colors.line }]}>
+      <View style={styles.plate}>
+        <LinePlate line={line.line} />
+      </View>
+      <View style={styles.grow}>
+        <Text style={[type.strong, { color: colors.text }]}>
+          {line.headsign || line.line.name}
+        </Text>
+        {others.length > 0 && (
+          <Text style={[type.small, { color: colors.quiet }]}>
+            {messages.then(others.map(write).join(', '))}
+          </Text>
+        )}
+      </View>
+      <View style={styles.next}>
+        <Text style={[type.time, { color: colors.text }]}>{write(first)}</Text>
+        {left < SOON_SECONDS && (
+          <Text style={[type.small, { color: colors.structure }]}>
+            {messages.inMinutes(Math.floor(left / 60))}
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: -12,
+  },
+  wheelchair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  departing: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1.5,
+  },
+  plate: { minWidth: 58, alignItems: 'flex-start' },
+  next: { alignItems: 'flex-end' },
+});

@@ -1,52 +1,383 @@
-import type { CoreFailure } from '../core/transitCore';
+import type { NoPlanReason, PlaceKind } from '../core/answers';
+import type { Failure } from '../core/transitCore';
+import type { Remark } from '../trip/journeys';
 
 const en = {
-  title: 'Walk from Praça da Liberdade',
-  hint: 'Touch the map to choose where to go.',
-  minutes: 'min',
-  approximate:
-    'Approximate, because the streets are not in the calculation yet.',
-  samePlace: 'You are already there. Touch another point.',
-  offline: 'Map and calculation are on this phone. No internet needed.',
-  showWalk: 'Show the whole walk',
+  back: 'Back',
+  close: 'Close',
   tryAgain: 'Try again',
-  preparing: 'Preparing the map',
-  mapLabel: 'Map of the center of Belo Horizonte',
-  walk: (distance: string, minutes: string) =>
-    `${distance} on foot, about ${minutes} ${
-      minutes === '1' ? 'minute' : 'minutes'
-    }`,
+  about: 'About the app and the data',
+  mapLabel: 'Map of the city',
+  opening: 'Opening the city',
+
+  downloadTitle: (city: string) => city,
+  downloadText:
+    'Timetables, streets and map stay on this phone. After this, no internet is needed.',
+  download: (size: string) => `Download ${size}`,
+  downloadMobile: (size: string) => `Use mobile data for ${size}`,
+  mobileWarning: 'You are on mobile data. On Wi-Fi it costs nothing.',
+  resume: (size: string) => `Download the last ${size}`,
+  downloading: (percent: number) => `${percent}% downloaded`,
+  pause: 'Pause',
+  checking: 'Checking what there is to download',
+  downloadPrivacy: 'No account. Your location never leaves this phone.',
+
+  whereTo: 'Where to?',
+  whereFrom: 'Where do you leave from?',
+  setHome: 'Where is home?',
+  setWork: 'Where is work?',
+  home: 'Home',
+  work: 'Work',
+  addHome: 'Add home',
+  addWork: 'Add work',
+  edit: 'Edit',
+  done: 'Done',
+  remove: (name: string) => `Remove ${name}`,
+  tapStops: 'Bring the map closer to see the stops, and touch one.',
+  tripTo: (to: string) => `to ${to}`,
+
+  searchHint: 'Street and number, stop or place',
+  clear: 'Clear',
+  myLocation: 'My location',
+  locating: 'Finding where you are',
+  onMap: 'Choose on the map',
+  nothingFound: (text: string) =>
+    `Nothing found for “${text}”. Try the street, the neighbourhood or a known place.`,
+  usePoint: 'Use this point',
+  moveMap: 'Move the map until the mark is on the place.',
+  near: (name: string) => `Near ${name}`,
+  mapPoint: 'Point on the map',
+  locationWhy:
+    'Your location is used only to start the trip from where you are. It stays on this phone.',
+  openSettings: 'Open settings',
+
+  from: 'From',
+  to: 'To',
+  swap: 'Swap origin and destination',
+  leaveNow: 'Leaving now',
+  leaveAt: 'Leave at',
+  arriveBy: 'Arrive by',
+  leaveNowShort: 'Now',
+  leavingOn: (day: string, time: string) => `Leaving ${day} at ${time}`,
+  arrivingOn: (day: string, time: string) => `Arriving ${day} by ${time}`,
+  hour: 'Hour',
+  minute: 'Minute',
+  showWays: 'Show the ways',
+  calculating: 'Looking for the ways',
+  today: 'today',
+  tomorrow: 'tomorrow',
+  yesterday: 'yesterday',
+  weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+
+  minutes: (count: number) => `${count} min`,
+  hours: (hours: number, minutes: number) =>
+    minutes ? `${hours} h ${minutes} min` : `${hours} h`,
+  spokenMinutes: (count: number) =>
+    count === 1 ? '1 minute' : `${count} minutes`,
+  between: (start: string, end: string) => `${start} to ${end}`,
+  then: (times: string) => `then ${times}`,
+  transfers: (count: number) =>
+    count === 0 ? 'direct' : count === 1 ? '1 transfer' : `${count} transfers`,
+  walking: (distance: string) => `${distance} on foot`,
+  wholeWalk: (time: string, distance: string) =>
+    `On foot: ${time}, ${distance}`,
+  moreWays: (count: number) =>
+    count === 1 ? 'Show 1 more way' : `Show ${count} more ways`,
+  remarks: {
+    fastest: 'fastest',
+    fewestTransfers: 'fewest transfers',
+    leastWalking: 'least walking',
+  } satisfies Record<Remark, string>,
+  outsideWindow: 'There is nothing at this time. These are the nearest ones.',
+  holidayAsSunday: (day: string) =>
+    `${day} is a holiday, and the city did not publish its timetable. These are the Sunday times.`,
+  holidayAsWeekday: (day: string) =>
+    `${day} is a holiday, and these are weekday times. Buses may be missing.`,
+  useWeekday: 'Use weekday times',
+  useSunday: 'Use Sunday times',
+  outsideTimetable: (day: string) =>
+    `The timetable ends on ${day}. Later times may have changed.`,
+  samePlace: 'The origin and the destination are the same place.',
+  changeDestination: 'Change the destination',
+  changeOrigin: 'Change the origin',
+  changeTime: 'Choose another time',
+  reasons: {
+    originOutsideCity: 'The origin is outside the area of the buses.',
+    destinationOutsideCity: 'The destination is outside the area of the buses.',
+    noStopNearOrigin: 'There is no stop within 1 km of the origin.',
+    noStopNearDestination: 'There is no stop within 1 km of the destination.',
+    walkIsBetter: 'Going on foot is faster than any bus.',
+    noService: 'There is no bus between these places in the next 24 hours.',
+    cancelled: 'The search was interrupted.',
+  } satisfies Record<NoPlanReason, string>,
+
+  saveTrip: 'Save this trip',
+  forgetTrip: 'Remove this trip from favorites',
+  savePlace: 'Save this stop',
+  forgetPlace: 'Remove this stop from favorites',
+  favoritesFull: 'There are already 50 favorites. Remove one first.',
+  walkTo: (place: string) => `Walk to ${place}`,
+  destination: 'the destination',
+  walkDetail: (time: string, distance: string) => `${time}, about ${distance}`,
+  wait: (time: string) => `Wait ${time}`,
+  towards: (place: string) => `towards ${place}`,
+  getOff: 'Get off at',
+  stopsBetween: (count: number) =>
+    count === 1 ? '1 stop between' : `${count} stops between`,
+  estimatedTimes:
+    'Times marked with ~ are approximate, because the city publishes them that way.',
+  aboutTime: (time: string) => `about ${time}`,
+  leftAlready: 'This bus already left. Choose another time.',
+
+  stop: 'Bus stop',
+  goHere: 'Go to this stop',
+  leaveHere: 'Leave from here',
+  nextBuses: 'Next buses',
+  noBuses: 'No bus leaves from this stop in the next 24 hours.',
+  inMinutes: (count: number) => (count < 1 ? 'now' : `in ${count} min`),
+  wheelchairYes: 'Accessible for wheelchairs',
+  wheelchairNo: 'Not accessible for wheelchairs',
+
+  aboutTitle: 'Where the data comes from',
+  timetableSource: 'Timetables',
+  mapSource: 'Map and places',
+  sourceLine: (credit: string, license: string) => `${credit}, ${license}`,
+  converted: (day: string) =>
+    `Converted on ${day} to fit this phone. Times come from public data and can be wrong. This app does not belong to the city or to the bus companies.`,
+  validUntil: (day: string) => `The timetable is valid until ${day}.`,
+  spaceUsed: (size: string) => `${size} on this phone`,
+  privacyTitle: 'Your data',
+  privacy:
+    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask, and never leaves this phone. Favorites stay only here, and disappear when you delete them or uninstall the app.',
+  deleteFavorites: 'Delete favorites',
+  confirmDelete: 'Delete everything saved?',
+  confirm: 'Delete',
+  cancel: 'Cancel',
+  deleted: 'Favorites deleted.',
+  licensesTitle: 'Open source',
+  openSource: 'Open the source',
+
+  kinds: {
+    stop: 'Bus stop',
+    street: 'Street',
+    neighbourhood: 'Neighbourhood',
+    transport: 'Station',
+    health: 'Health',
+    education: 'Education',
+    culture: 'Culture and leisure',
+    nature: 'Park or square',
+    shopping: 'Shopping',
+    food: 'Food',
+    other: 'Place',
+  } satisfies Record<PlaceKind, string>,
   failures: {
-    storage_full:
-      'There is not enough space for the map. Free some space and try again.',
+    offline:
+      'The download needs internet, and the server did not answer. What was downloaded is kept.',
+    wrong_answer:
+      'The server answered something that is not the city. Try again later.',
+    damaged: 'The city files are damaged. Download them again.',
+    newer_version: 'This city needs a newer version of the app.',
+    storage_full: 'There is not enough space. Free some and try again.',
+    cancelled: 'Paused. What was downloaded is kept.',
     core_unavailable:
       'This phone could not start the calculation. Install the app again.',
-    unexpected: 'The map could not be opened. Try again.',
-  } satisfies Record<CoreFailure, string>,
+    location_denied:
+      'Without permission, choose the origin by name or on the map.',
+    location_off: 'The location of this phone is turned off.',
+    location_timeout:
+      'The location took too long. Go near a window, or choose by name.',
+    unexpected: 'Something went wrong. Try again.',
+  } satisfies Record<Failure, string>,
 };
 
 export type Messages = typeof en;
 
 const pt: Messages = {
-  title: 'A pé desde a Praça da Liberdade',
-  hint: 'Toque no mapa para escolher aonde ir.',
-  minutes: 'min',
-  approximate: 'Aproximado, porque as ruas ainda não entram no cálculo.',
-  samePlace: 'Você já está aí. Toque em outro ponto.',
-  offline: 'O mapa e o cálculo estão neste celular. Não precisa de internet.',
-  showWalk: 'Ver o trajeto inteiro',
+  back: 'Voltar',
+  close: 'Fechar',
   tryAgain: 'Tentar de novo',
-  preparing: 'Preparando o mapa',
-  mapLabel: 'Mapa do centro de Belo Horizonte',
-  walk: (distance, minutes) =>
-    `${distance} a pé, cerca de ${minutes} ${
-      minutes === '1' ? 'minuto' : 'minutos'
-    }`,
+  about: 'Sobre o app e os dados',
+  mapLabel: 'Mapa da cidade',
+  opening: 'Abrindo a cidade',
+
+  downloadTitle: city => city,
+  downloadText:
+    'Horários, ruas e mapa ficam neste celular. Depois disso, não precisa mais de internet.',
+  download: size => `Baixar ${size}`,
+  downloadMobile: size => `Usar dados móveis para ${size}`,
+  mobileWarning: 'Você está nos dados móveis. No Wi-Fi não gasta nada.',
+  resume: size => `Baixar os ${size} que faltam`,
+  downloading: percent => `${percent}% baixado`,
+  pause: 'Pausar',
+  checking: 'Vendo o que há para baixar',
+  downloadPrivacy: 'Sem conta. Sua localização nunca sai deste celular.',
+
+  whereTo: 'Para onde?',
+  whereFrom: 'De onde você sai?',
+  setHome: 'Onde é a sua casa?',
+  setWork: 'Onde é o seu trabalho?',
+  home: 'Casa',
+  work: 'Trabalho',
+  addHome: 'Adicionar casa',
+  addWork: 'Adicionar trabalho',
+  edit: 'Editar',
+  done: 'Pronto',
+  remove: name => `Remover ${name}`,
+  tapStops: 'Aproxime o mapa para ver os pontos de ônibus e toque em um.',
+  tripTo: to => `até ${to}`,
+
+  searchHint: 'Rua e número, ponto ou lugar',
+  clear: 'Limpar',
+  myLocation: 'Minha localização',
+  locating: 'Procurando onde você está',
+  onMap: 'Escolher no mapa',
+  nothingFound: text =>
+    `Nada encontrado para “${text}”. Tente a rua, o bairro ou um lugar conhecido.`,
+  usePoint: 'Usar este ponto',
+  moveMap: 'Mova o mapa até a marca ficar no lugar.',
+  near: name => `Perto de ${name}`,
+  mapPoint: 'Ponto no mapa',
+  locationWhy:
+    'Sua localização serve só para começar a viagem de onde você está. Ela fica neste celular.',
+  openSettings: 'Abrir ajustes',
+
+  from: 'De',
+  to: 'Para',
+  swap: 'Trocar origem e destino',
+  leaveNow: 'Saindo agora',
+  leaveAt: 'Sair às',
+  arriveBy: 'Chegar até',
+  leaveNowShort: 'Agora',
+  leavingOn: (day, time) => `Saindo ${day} às ${time}`,
+  arrivingOn: (day, time) => `Chegando ${day} até ${time}`,
+  hour: 'Hora',
+  minute: 'Minuto',
+  showWays: 'Ver os caminhos',
+  calculating: 'Procurando os caminhos',
+  today: 'hoje',
+  tomorrow: 'amanhã',
+  yesterday: 'ontem',
+  weekdays: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+
+  minutes: count => `${count} min`,
+  hours: (hours, minutes) =>
+    minutes ? `${hours} h ${minutes} min` : `${hours} h`,
+  spokenMinutes: count => (count === 1 ? '1 minuto' : `${count} minutos`),
+  between: (start, end) => `${start} às ${end}`,
+  then: times => `depois ${times}`,
+  transfers: count =>
+    count === 0
+      ? 'direto'
+      : count === 1
+      ? '1 baldeação'
+      : `${count} baldeações`,
+  walking: distance => `${distance} a pé`,
+  wholeWalk: (time, distance) => `A pé: ${time}, ${distance}`,
+  moreWays: count =>
+    count === 1 ? 'Ver mais 1 caminho' : `Ver mais ${count} caminhos`,
+  remarks: {
+    fastest: 'mais rápido',
+    fewestTransfers: 'menos baldeações',
+    leastWalking: 'menos a pé',
+  },
+  outsideWindow: 'Não há nada nesse horário. Estes são os mais próximos.',
+  holidayAsSunday: day =>
+    `${day} é feriado, e a cidade não publicou o horário. Estes são os de domingo.`,
+  holidayAsWeekday: day =>
+    `${day} é feriado, e estes são horários de dia útil. Pode faltar ônibus.`,
+  useWeekday: 'Usar dia útil',
+  useSunday: 'Usar domingo',
+  outsideTimetable: day =>
+    `Os horários terminam em ${day}. Depois disso, podem ter mudado.`,
+  samePlace: 'A origem e o destino são o mesmo lugar.',
+  changeDestination: 'Mudar o destino',
+  changeOrigin: 'Mudar a origem',
+  changeTime: 'Escolher outro horário',
+  reasons: {
+    originOutsideCity: 'A origem fica fora da área dos ônibus.',
+    destinationOutsideCity: 'O destino fica fora da área dos ônibus.',
+    noStopNearOrigin: 'Não há ponto de ônibus a até 1 km da origem.',
+    noStopNearDestination: 'Não há ponto de ônibus a até 1 km do destino.',
+    walkIsBetter: 'Ir a pé é mais rápido que qualquer ônibus.',
+    noService: 'Não há ônibus entre esses lugares nas próximas 24 horas.',
+    cancelled: 'A busca foi interrompida.',
+  },
+
+  saveTrip: 'Salvar esta viagem',
+  forgetTrip: 'Tirar esta viagem dos favoritos',
+  savePlace: 'Salvar este ponto',
+  forgetPlace: 'Tirar este ponto dos favoritos',
+  favoritesFull: 'Já existem 50 favoritos. Remova um antes.',
+  walkTo: place => `Caminhe até ${place}`,
+  destination: 'o destino',
+  walkDetail: (time, distance) => `${time}, cerca de ${distance}`,
+  wait: time => `Espere ${time}`,
+  towards: place => `sentido ${place}`,
+  getOff: 'Desça em',
+  stopsBetween: count =>
+    count === 1 ? '1 ponto no caminho' : `${count} pontos no caminho`,
+  estimatedTimes:
+    'Horários com ~ são aproximados, porque a cidade os publica assim.',
+  aboutTime: time => `cerca de ${time}`,
+  leftAlready: 'Este ônibus já saiu. Escolha outro horário.',
+
+  stop: 'Ponto de ônibus',
+  goHere: 'Ir para este ponto',
+  leaveHere: 'Sair daqui',
+  nextBuses: 'Próximos ônibus',
+  noBuses: 'Nenhum ônibus sai deste ponto nas próximas 24 horas.',
+  inMinutes: count => (count < 1 ? 'agora' : `em ${count} min`),
+  wheelchairYes: 'Acessível para cadeira de rodas',
+  wheelchairNo: 'Sem acesso para cadeira de rodas',
+
+  aboutTitle: 'De onde vêm os dados',
+  timetableSource: 'Horários',
+  mapSource: 'Mapa e lugares',
+  sourceLine: (credit, license) => `${credit}, ${license}`,
+  converted: day =>
+    `Convertidos em ${day} para caber neste celular. Os horários vêm de dados públicos e podem estar errados. Este app não é da prefeitura nem das empresas de ônibus.`,
+  validUntil: day => `Os horários valem até ${day}.`,
+  spaceUsed: size => `${size} neste celular`,
+  privacyTitle: 'Seus dados',
+  privacy:
+    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede e nunca sai deste celular. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
+  deleteFavorites: 'Apagar favoritos',
+  confirmDelete: 'Apagar tudo o que foi salvo?',
+  confirm: 'Apagar',
+  cancel: 'Cancelar',
+  deleted: 'Favoritos apagados.',
+  licensesTitle: 'Código aberto',
+  openSource: 'Abrir a fonte',
+
+  kinds: {
+    stop: 'Ponto de ônibus',
+    street: 'Rua',
+    neighbourhood: 'Bairro',
+    transport: 'Estação',
+    health: 'Saúde',
+    education: 'Educação',
+    culture: 'Cultura e lazer',
+    nature: 'Parque ou praça',
+    shopping: 'Compras',
+    food: 'Comida',
+    other: 'Lugar',
+  },
   failures: {
-    storage_full: 'Falta espaço para o mapa. Libere espaço e tente de novo.',
+    offline:
+      'Para baixar é preciso internet, e o servidor não respondeu. O que já baixou continua guardado.',
+    wrong_answer:
+      'O servidor respondeu algo que não é a cidade. Tente mais tarde.',
+    damaged: 'Os arquivos da cidade estão com defeito. Baixe de novo.',
+    newer_version: 'Esta cidade precisa de uma versão mais nova do app.',
+    storage_full: 'Falta espaço. Libere um pouco e tente de novo.',
+    cancelled: 'Pausado. O que já baixou continua guardado.',
     core_unavailable:
       'Este celular não conseguiu iniciar o cálculo. Instale o app de novo.',
-    unexpected: 'Não foi possível abrir o mapa. Tente de novo.',
+    location_denied: 'Sem a permissão, escolha a origem pelo nome ou no mapa.',
+    location_off: 'A localização deste celular está desligada.',
+    location_timeout:
+      'A localização demorou demais. Vá para perto de uma janela ou escolha pelo nome.',
+    unexpected: 'Algo deu errado. Tente de novo.',
   },
 };
 
@@ -62,15 +393,4 @@ export function phoneLanguage(): Language {
 
 export function messagesFor(language: Language): Messages {
   return language === 'pt' ? pt : en;
-}
-
-export function formatDistance(meters: number, language: Language): string {
-  const tens = Math.max(10, Math.round(meters / 10) * 10);
-  if (tens < 1000) return `${tens} m`;
-  const kilometers = (meters / 1000).toFixed(1);
-  return `${language === 'pt' ? kilometers.replace('.', ',') : kilometers} km`;
-}
-
-export function formatMinutes(seconds: number): string {
-  return String(Math.max(1, Math.round(seconds / 60)));
 }
