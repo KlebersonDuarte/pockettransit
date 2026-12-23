@@ -4,14 +4,18 @@ Public transport directions calculated on the phone, without internet.
 
 PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off. The first city is Belo Horizonte, Brazil.
 
-**Status:** in development. Part 1 of 7 proves an offline map and Rust code inside a React Native application.
+**Status:** in development. Parts 1 and 2 of 7 are ready: an offline map with Rust code inside a React Native application, and the converter that turns a public timetable into a compact city package.
 
 ## Structure
 
 | Folder | Content |
 |---|---|
 | `app/` | React Native application and its Android project |
-| `rust/` | Calculation core and the layer that exposes it to Kotlin |
+| `rust/core` | Calculation core and the package format |
+| `rust/bindings`, `rust/bindgen` | Layer that exposes the core to Kotlin |
+| `rust/converter` | Command that creates a city package |
+| `cities/` | One configuration file for each city |
+| `tools/` | Independent check of a package |
 | `scripts/` | Build scripts used locally and in CI |
 
 ## Build
@@ -26,6 +30,26 @@ export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358
 
 The script compiles the Rust core, generates its Kotlin layer, runs the Android unit tests, creates the release APK and checks it. The release APK is signed with the public debug key, so it is only for tests.
 
+## Create a city package
+
+The converter reads a timetable in the [GTFS](https://gtfs.org) format and a [PMTiles](https://docs.protomaps.com/pmtiles/) map with the Protomaps layers. It writes `timetable.ptk`, `places.ptk` and a report with every problem found in the source.
+
+```bash
+mkdir -p data
+# Save the timetable of the city as data/bh.zip, from the address in cities/belo-horizonte.toml
+pmtiles extract https://build.protomaps.com/20261222.pmtiles data/bh.pmtiles --bbox=-44.07,-20.04,-43.85,-19.77
+(cd rust && cargo run --release -p transit-converter -- \
+  --city ../cities/belo-horizonte.toml --timetable ../data/bh.zip --map ../data/bh.pmtiles --out ../data/out)
+python tools/check_package.py data/bh.zip data/out/belo-horizonte
+```
+
+| City | Source | Package | Trips | Time and memory |
+|---|---|---|---|---|
+| Belo Horizonte | 514 MB of stop times | 4.0 MB + 0.4 MB of places | 113,807 | 15 s, 353 MB |
+| Porto Alegre | 42 MB of stop times | 0.5 MB + 0.3 MB of places | 28,896 | 4 s, 78 MB |
+
+Measured in December 2026. The same source always creates identical bytes. The last command compares random trips with the original files and shares no code with the converter.
+
 ## Test
 
 ```bash
@@ -36,6 +60,7 @@ The script compiles the Rust core, generates its Kotlin layer, runs the Android 
 ## Data and licenses
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database License. The map cut was made from the [Protomaps](https://protomaps.com) daily build of 2026-12-22.
+- Timetables: open data of [Belo Horizonte](https://dados.pbh.gov.br) and [Porto Alegre](https://dadosabertos.poa.br), Creative Commons Attribution. They are not stored in this repository. The tests use an invented city.
 - Map style: Protomaps Basemaps, BSD-3-Clause.
 - Fonts: Anybody, Atkinson Hyperlegible Next and Noto Sans, SIL Open Font License. Texts in [`licenses/`](licenses/).
 

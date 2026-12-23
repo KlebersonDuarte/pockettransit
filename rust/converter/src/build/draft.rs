@@ -1,0 +1,191 @@
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+use std::hash::Hash;
+
+use transit_core::timetable::{Coordinate, Profile};
+
+use super::{path, times};
+use crate::gtfs::{Call, Feed, Problem};
+use crate::report::TimetableReport;
+
+pub type Sequence = Vec<(u32, bool, bool)>;
+
+pub struct Draft {
+    pub trip: usize,
+    pub sequence: usize,
+    /// Shape of the source, when it passes near every stop of the trip.
+    pub shape: Option<usize>,
+    pub departure: u32,
+    pub profile: usize,
+}
+
+struct Drawing {
+    shape: Option<usize>,
+    distances: Vec<f64>,
+    misplaced: Vec<bool>,
+    sequence: usize,
+}
+
+#[derive(Default)]
+pub struct Interned<T> {
+    pub items: Vec<T>,
+    ids: HashMap<T, usize>,
+}
+
+impl<T: Clone + Eq + Hash> Interned<T> {
+    fn id(&mut self, item: T) -> usize {
+        match self.ids.entry(item) {
+            Entry::Occupied(entry) => *entry.get(),
+            Entry::Vacant(entry) => {
+                self.items.push(entry.key().clone());
+                *entry.insert(self.items.len() - 1)
+            }
+        }
+    }
+}
+
+/// Trips with their numbers still in the order of the source.
+pub struct Drafts<'a> {
+    feed: &'a Feed,
+    pub sequences: Interned<Sequence>,
+    pub profiles: Interned<Profile>,
+    drawings: HashMap<(Option<usize>, usize), Drawing>,
+    pub trips: Vec<Draft>,
+    pub report: TimetableReport,
+}
+
+impl<'a> Drafts<'a> {
+    pub fn new(feed: &'a Feed) -> Self {
+        let mut drafts = Self {
+            feed,
+            sequences: Interned::default(),
+            profiles: Interned::default(),
+            drawings: HashMap::new(),
+            trips: Vec::new(),
+            report: TimetableReport::default(),
+        };
+        drafts.draft_trips();
+        drafts
+    }
+
+    fn draft_trips(&mut self) {
+        let mut calls = self.feed.calls.as_slice();
+        for (index, trip) in self.feed.trips.iter().enumerate() {
+            let count = calls.partition_point(|call| call.trip as usize <= index);
+            let (own, others) = calls.split_at(count);
+            calls = others;
+            let result = match trip.problem {
+                Some(problem) => Err(problem),
+                None => self.draft_trip(index, own),
+            };
+            self.report.trips += 1;
+            self.report.trips_cut += usize::from(trip.was_cut && result.is_ok());
+            if let Err(problem) = result {
+                *self.report.ignored.entry(problem).or_default() += 1;
+            }
+        }
+    }
+
+    fn draft_trip(&mut self, index: usize, calls: &[Call]) -> Result<(), Problem> {
+        match calls.len() {
+            0 => return Err(Problem::WithoutStopTimes),
+            1 => return Err(Problem::SingleStop),
+            _ => {}
+        }
+        let sequence = self.sequences.id(sequence(calls));
+        let key = (self.feed.trips[index].shape, sequence);
+        if !self.drawings.contains_key(&key) {
+            let drawing = self.draw(key.0, calls);
+            self.drawings.insert(key, drawing);
+        }
+        let drawing = &self.drawings[&key];
+        let (departure, profile) = times::profile(calls, &drawing.distances)?;
+        let (departure, profile) = times::without(departure, profile, &drawing.misplaced);
+        if profile.len() < 2 {
+            return Err(Problem::SingleStop);
+        }
+
+        let report = &mut self.report;
+        for (call, misplaced) in calls.iter().zip(&drawing.misplaced) {
+            if *misplaced {
+                let line = &self.feed.lines[self.feed.trips[index].line];
+                let stop = &self.feed.stops[call.stop as usize];
+                let stop = format!("{} {}", stop.source_id, stop.name);
+                let lines = report.misplaced_stops.entry(stop).or_default();
+                lines.insert(line.short_name.clone());
+            } else {
+                report.calls += 1;
+                report.calls_estimated += usize::from(call.arrival.is_none());
+                report.calls_approximate += usize::from(call.arrival.is_some() && call.approximate);
+            }
+        }
+        self.trips.push(Draft {
+            trip: index,
+            sequence: drawing.sequence,
+            shape: drawing.shape,
+            departure,
+            profile: self.profiles.id(profile),
+        });
+        Ok(())
+    }
+
+    fn draw(&mut self, shape: Option<usize>, calls: &[Call]) -> Drawing {
+        let stops: Vec<Coordinate> = calls
+            .iter()
+            .map(|call| self.feed.stops[call.stop as usize].position)
+            .collect();
+        let path = shape.map_or(&[][..], |shape| &self.feed.shapes[shape]);
+        let misplaced = path::misplaced(path, &stops);
+        let kept = |items: &[Call]| -> Vec<Call> {
+            let kept = items.iter().zip(&misplaced);
+            kept.filter_map(|(call, misplaced)| (!misplaced).then_some(*call))
+                .collect()
+        };
+        let correct = kept(calls);
+        let positions: Vec<Coordinate> = correct
+            .iter()
+            .map(|call| self.feed.stops[call.stop as usize].position)
+            .collect();
+        let along = path::distances_along(path, &positions);
+        let shape = shape.filter(|_| along.is_some());
+        self.report.sequences_without_path += usize::from(shape.is_none());
+        let (distances, end) = match along {
+            Some(along) => (along, path::length(path)),
+            None => {
+                let straight = path::straight_distances(&positions);
+                let end = straight.last().copied().unwrap_or_default();
+                (straight, end)
+            }
+        };
+        Drawing {
+            shape,
+            distances: with_gaps(&distances, end, &misplaced),
+            sequence: self.sequences.id(sequence(&correct)),
+            misplaced,
+        }
+    }
+}
+
+fn sequence(calls: &[Call]) -> Sequence {
+    calls
+        .iter()
+        .map(|call| (call.stop, call.can_board, call.can_leave))
+        .collect()
+}
+
+/// Gives a place to the misplaced stops: the ends of the path or the place of the previous stop.
+fn with_gaps(distances: &[f64], end: f64, misplaced: &[bool]) -> Vec<f64> {
+    let mut correct = distances.iter().copied().peekable();
+    let mut previous = 0.0;
+    misplaced
+        .iter()
+        .map(|misplaced| {
+            if !misplaced {
+                previous = correct.next().unwrap_or(end);
+            } else if correct.peek().is_none() {
+                previous = end;
+            }
+            previous
+        })
+        .collect()
+}

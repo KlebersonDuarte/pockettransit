@@ -20,3 +20,5 @@ rust/target/
 rust/generated/
 
 data/
+
+__pycache__/

@@ -6,3 +6,11 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+crc32fast = "1"
+miniz_oxide = { version = "0.9", features = ["std"] }
+thiserror = "2"
+
+[dev-dependencies]
+crc32fast = "1"

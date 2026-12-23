@@ -1,0 +1,20 @@
+id = "porto-alegre"
+name = "Porto Alegre"
+time_zone = "America/Sao_Paulo"
+most_ignored_trips_percent = 6.0
+
+[area]
+south = -30.27
+west = -51.31
+north = -29.94
+east = -51.0
+
+[timetable]
+url = "https://dadosabertos.poa.br/dataset/1fe9c2c1-9fbe-48ea-841b-61e30597ecd6"
+license = "CC-BY"
+credit = "Prefeitura de Porto Alegre"
+
+[map]
+url = "https://build.protomaps.com"
+license = "ODbL-1.0"
+credit = "OpenStreetMap contributors"
