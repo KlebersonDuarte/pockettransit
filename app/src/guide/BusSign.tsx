@@ -9,13 +9,10 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
-import { METAL, type } from '../theme/theme';
+import { METAL, colorsFor, type } from '../theme/theme';
 
-const GLASS = '#160A18';
-const AMBER = '#FFB43C';
-const LIT = '#C8102E';
-const DOT = 3;
+const { stop, onStop, background } = colorsFor('light');
+const GLASS = colorsFor('dark').background;
 
 type Props = { title: string; detail?: string; isLit?: boolean };
 
@@ -37,7 +34,7 @@ export function BusSign({ title, detail, isLit = false }: Props) {
       : withTiming(0, { duration: 300 });
   }, [isLit, light]);
   const glass = useAnimatedStyle(() => ({ opacity: light.value }));
-  const ink = { color: isLit ? '#FFFFFF' : AMBER };
+  const ink = { color: isLit ? onStop : background };
 
   return (
     <View
@@ -58,21 +55,6 @@ export function BusSign({ title, detail, isLit = false }: Props) {
         <Text style={[type.sign, ink]}>{title}</Text>
         {detail && <Text style={[type.strong, ink]}>{detail}</Text>}
       </Animated.View>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <Pattern
-              id="dots"
-              width={DOT}
-              height={DOT}
-              patternUnits="userSpaceOnUse"
-            >
-              <Path d={`M0 0H${DOT}M0 0V${DOT}`} stroke={GLASS} />
-            </Pattern>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#dots)" opacity={0.32} />
-        </Svg>
-      </View>
     </View>
   );
 }
@@ -87,6 +69,6 @@ const styles = StyleSheet.create({
     backgroundColor: GLASS,
     overflow: 'hidden',
   },
-  lit: { backgroundColor: LIT },
+  lit: { backgroundColor: stop },
   words: { paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
 });
