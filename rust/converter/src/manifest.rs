@@ -1,0 +1,88 @@
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use transit_core::day::Day;
+use transit_core::package::MAIN_VERSION;
+use transit_core::timetable::Info;
+
+use crate::config::{Area, City, Source};
+use crate::error::Result;
+
+/// What a phone needs to know before it downloads a city.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Manifest {
+    pub city: String,
+    pub name: String,
+    pub version: String,
+    pub format_version: u16,
+    pub created_on: String,
+    pub first_day: String,
+    pub last_day: String,
+    pub area: Area,
+    pub sources: Sources,
+    pub files: [PackageFile; 3],
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Sources {
+    pub timetable: Source,
+    pub map: Source,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PackageFile {
+    pub name: &'static str,
+    pub bytes: usize,
+    pub sha256: String,
+}
+
+/// The manifest travels as text, so that both sides check exactly the same bytes.
+#[derive(Serialize)]
+struct Envelope {
+    payload: String,
+}
+
+impl PackageFile {
+    pub fn new(name: &'static str, content: &[u8]) -> Self {
+        Self {
+            name,
+            bytes: content.len(),
+            sha256: hexadecimal(&Sha256::digest(content)),
+        }
+    }
+}
+
+fn hexadecimal(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+impl Manifest {
+    pub fn new(city: &City, info: &Info, today: Day, files: [PackageFile; 3]) -> Self {
+        let mut content = Sha256::new();
+        for file in &files {
+            content.update(&file.sha256);
+        }
+        let fingerprint = hexadecimal(&content.finalize()[..4]);
+        let date = today.to_string();
+        Self {
+            city: city.id.clone(),
+            name: city.name.clone(),
+            version: format!("{}-{fingerprint}", date.replace('-', "")),
+            format_version: MAIN_VERSION,
+            created_on: date,
+            first_day: info.first_day.to_string(),
+            last_day: info.last_day.to_string(),
+            area: city.area,
+            sources: Sources {
+                timetable: city.timetable.clone(),
+                map: city.map.clone(),
+            },
+            files,
+        }
+    }
+
+    pub fn envelope(&self) -> Result<String> {
+        let payload = serde_json::to_string(self)?;
+        Ok(serde_json::to_string_pretty(&Envelope { payload })?)
+    }
+}

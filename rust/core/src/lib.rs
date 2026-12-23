@@ -1,7 +1,9 @@
 mod geo;
 
 pub mod day;
+pub mod find;
 pub mod package;
+pub mod path;
 pub mod places;
 pub mod plan;
 pub mod timetable;

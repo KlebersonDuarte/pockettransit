@@ -1,0 +1,11 @@
+{
+  "answer": {
+    "firstDay": "2026-01-01",
+    "lastDay": "2026-12-31",
+    "name": "Vila Fictícia",
+    "timeZone": "America/Sao_Paulo"
+  },
+  "question": {
+    "ask": "info"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "answer": {
+    "kind": "stop",
+    "lat": -19.9,
+    "lon": -43.9,
+    "name": "Praça Central, 10",
+    "neighbourhood": "Centro",
+    "stop": 3
+  },
+  "question": {
+    "ask": "nearestStop",
+    "point": {
+      "lat": -19.9,
+      "lon": -43.9
+    }
+  }
+}

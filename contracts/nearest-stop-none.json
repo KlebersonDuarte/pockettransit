@@ -1,0 +1,10 @@
+{
+  "answer": null,
+  "question": {
+    "ask": "nearestStop",
+    "point": {
+      "lat": 0,
+      "lon": 0
+    }
+  }
+}

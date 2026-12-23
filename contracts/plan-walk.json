@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "reason": "walkIsBetter",
+    "result": "none",
+    "walk": {
+      "meters": 136,
+      "seconds": 114
+    }
+  },
+  "question": {
+    "ask": "plan",
+    "from": {
+      "lat": -19.9,
+      "lon": -43.9
+    },
+    "holiday": "sunday",
+    "moment": {
+      "day": "2026-06-10",
+      "second": 28000
+    },
+    "to": {
+      "lat": -19.9,
+      "lon": -43.899
+    },
+    "when": "leaveAfter"
+  }
+}

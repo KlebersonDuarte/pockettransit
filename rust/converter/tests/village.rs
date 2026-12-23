@@ -4,6 +4,7 @@ use std::fs;
 use std::io::Cursor;
 use std::process::Command;
 
+use serde_json::Value;
 use support::{Village, today};
 use transit_converter::config::City;
 use transit_converter::gtfs::table::Archive;
@@ -117,7 +118,7 @@ fn describes_stops_and_days() {
             ("Estação Norte plataforma 1", Wheelchair::Yes),
             ("Mirante", Wheelchair::Unknown),
             ("Praça Central, 10", Wheelchair::Yes),
-            ("Rua das Flores 20", Wheelchair::Unknown),
+            ("Rua das Flores, 20", Wheelchair::Unknown),
         ]
     );
     let links: Vec<_> = timetable
@@ -435,18 +436,44 @@ fn limits_the_size_of_each_file() {
 fn keeps_the_previous_package_when_it_cannot_save() {
     let village = Village::new();
     let package = village.convert().unwrap();
-    let folder = village.folder().join("out");
-    package.save(&folder).unwrap();
-    package.save(&folder).unwrap();
+    let city = village.folder().join("out");
+    let folder = city.join(&package.manifest.version);
+    package.save(&city).unwrap();
+    package.save(&city).unwrap();
     let before = fs::read(folder.join("timetable.ptk")).unwrap();
     assert!(before == package.timetable);
 
     let obstacle = folder.join("places.ptk.partial");
     fs::create_dir(&obstacle).unwrap();
-    assert!(package.save(&folder).is_err());
+    assert!(package.save(&city).is_err());
     fs::remove_dir(&obstacle).unwrap();
     assert!(fs::read(folder.join("timetable.ptk")).unwrap() == before);
     assert_eq!(fs::read_dir(&folder).unwrap().count(), 3);
+    assert_eq!(fs::read_dir(&city).unwrap().count(), 3);
+}
+
+#[test]
+fn announces_the_files_that_a_phone_downloads() {
+    let village = Village::new();
+    let package = village.convert().unwrap();
+    let envelope: Value = serde_json::from_str(&package.manifest.envelope().unwrap()).unwrap();
+    let payload: Value = serde_json::from_str(envelope["payload"].as_str().unwrap()).unwrap();
+
+    assert_eq!(payload["city"], "vila-ficticia");
+    assert_eq!(payload["formatVersion"], 1);
+    assert_eq!(payload["createdOn"], "2026-06-01");
+    assert_eq!(payload["lastDay"], "2026-12-31");
+    assert_eq!(payload["sources"]["timetable"]["license"], "CC0-1.0");
+    assert_eq!(payload["files"][2]["name"], "map.pmtiles");
+    assert_eq!(payload["files"][2]["bytes"], village.map.len());
+    let checksum = payload["files"][0]["sha256"].as_str().unwrap();
+    assert_eq!(checksum.len(), 64);
+
+    let version = &package.manifest.version;
+    assert!(version.starts_with("20260601-"));
+    assert_eq!(*version, Village::new().convert().unwrap().manifest.version);
+    let changed = Village::new().replace("stops.txt", "Mirante", "Morro");
+    assert_ne!(*version, changed.convert().unwrap().manifest.version);
 }
 
 #[test]

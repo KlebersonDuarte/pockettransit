@@ -1,4 +1,4 @@
-use transit_core::timetable::Coordinate;
+use crate::timetable::Coordinate;
 
 const METERS_PER_DEGREE: f64 = 111_195.0;
 const FARTHEST_STOP_METERS: f64 = 500.0;
@@ -19,6 +19,15 @@ impl Plane {
         Self {
             origin,
             east_scale: latitude.to_radians().cos(),
+        }
+    }
+
+    fn coordinate(&self, (east, north): Flat) -> Coordinate {
+        let whole =
+            |meters: f64, origin: i32| origin + (meters / METERS_PER_DEGREE * 1e6).round() as i32;
+        Coordinate {
+            lat_e6: whole(north, self.origin.lat_e6),
+            lon_e6: whole(east / self.east_scale, self.origin.lon_e6),
         }
     }
 
@@ -122,6 +131,34 @@ pub fn distances_along(path: &[Coordinate], stops: &[Coordinate]) -> Option<Vec<
         chosen = level[chosen].previous;
     }
     Some(result)
+}
+
+/// Piece of the path between two distances from its start.
+pub fn piece(path: &[Coordinate], from: f64, to: f64) -> Vec<Coordinate> {
+    let Some(first) = path.first() else {
+        return Vec::new();
+    };
+    let plane = Plane::around(*first);
+    let mut result = Vec::new();
+    let mut start = 0.0;
+    for pair in path.windows(2) {
+        let [begin, finish] = [plane.flat(pair[0]), plane.flat(pair[1])];
+        let length = distance(begin, finish);
+        let at = |meters: f64| {
+            let part = ((meters - start) / length).clamp(0.0, 1.0);
+            plane.coordinate((
+                begin.0 + part * (finish.0 - begin.0),
+                begin.1 + part * (finish.1 - begin.1),
+            ))
+        };
+        if length > 0.0 && start + length >= from && start <= to {
+            result.push(at(from.max(start)));
+            result.push(at(to.min(start + length)));
+        }
+        start += length;
+    }
+    result.dedup();
+    result
 }
 
 fn continue_from(before: &[Candidate], level: &[Candidate]) -> Vec<Candidate> {
@@ -247,6 +284,17 @@ mod tests {
         let path = [at(0, 0), at(0, 5), at(5, 5), at(5, 0), at(0, 0)];
         let stops = [at(0, 0), at(5, 5), at(0, 0)];
         assert_eq!(rounded(distances_along(&path, &stops)), [0, 10, 20]);
+    }
+
+    #[test]
+    fn cuts_the_piece_between_two_stops() {
+        let path = [at(0, 0), at(0, 10), at(6, 10)];
+        let meters = |thousandths: f64| thousandths * 111.195;
+        let cut = |from: f64, to: f64| piece(&path, meters(from), meters(to));
+        assert_eq!(cut(4.0, 12.0), [at(0, 4), at(0, 10), at(2, 10)]);
+        assert_eq!(cut(0.0, 16.0), path);
+        assert_eq!(cut(3.0, 3.0), [at(0, 3)]);
+        assert!(piece(&[], 0.0, 1.0).is_empty());
     }
 
     #[test]

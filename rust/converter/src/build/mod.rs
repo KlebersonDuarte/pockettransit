@@ -1,12 +1,12 @@
 mod draft;
 mod overtake;
-mod path;
 mod times;
 mod walk;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use transit_core::day::Day;
+use transit_core::path;
 use transit_core::timetable::{
     Agency, Coordinate, Info, Line, Pattern, PatternStop, Profile, Service, Stop, Timetable, Trip,
 };

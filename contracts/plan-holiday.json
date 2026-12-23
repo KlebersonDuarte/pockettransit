@@ -1,0 +1,74 @@
+{
+  "answer": {
+    "isOutsideWindow": true,
+    "journeys": [
+      [
+        {
+          "arrival": 91800,
+          "departure": 90600,
+          "steps": [
+            {
+              "arrival": 91800,
+              "board": 0,
+              "departure": 90600,
+              "from": {
+                "lat": -19.9,
+                "lon": -43.9,
+                "name": "Praça Central, 10",
+                "stop": 3
+              },
+              "headsign": "Estação",
+              "isArrivalEstimated": false,
+              "isDepartureEstimated": false,
+              "leave": 3,
+              "line": {
+                "color": "#FF7F2A",
+                "name": "Centro / Estação",
+                "number": "10"
+              },
+              "pattern": 0,
+              "step": "ride",
+              "to": {
+                "lat": -19.9,
+                "lon": -43.88,
+                "name": "Estação Norte plataforma 1",
+                "stop": 1
+              },
+              "trip": 2
+            }
+          ],
+          "transfers": 0,
+          "walkMeters": 0
+        }
+      ]
+    ],
+    "result": "options",
+    "specialDays": [
+      {
+        "day": "2026-12-25",
+        "kind": "holidayAsSunday"
+      }
+    ],
+    "walk": {
+      "meters": 2718,
+      "seconds": 2265
+    }
+  },
+  "question": {
+    "ask": "plan",
+    "from": {
+      "lat": -19.9,
+      "lon": -43.9
+    },
+    "holiday": "sunday",
+    "moment": {
+      "day": "2026-12-25",
+      "second": 28000
+    },
+    "to": {
+      "lat": -19.9,
+      "lon": -43.88
+    },
+    "when": "leaveAfter"
+  }
+}

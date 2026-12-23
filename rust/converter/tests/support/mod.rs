@@ -26,7 +26,7 @@ pub struct Village {
 
 impl Village {
     pub fn new() -> Self {
-        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/village");
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../converter/tests/village");
         let files = fs::read_dir(&source)
             .unwrap()
             .map(|entry| entry.unwrap().path())

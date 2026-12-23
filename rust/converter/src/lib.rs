@@ -2,8 +2,10 @@ pub mod build;
 pub mod config;
 pub mod error;
 pub mod gtfs;
+pub mod manifest;
 pub mod places;
 pub mod report;
+mod spelling;
 mod text;
 
 use std::fs::{self, File};
@@ -17,11 +19,19 @@ use transit_core::timetable::Timetable;
 use config::City;
 use error::{ConvertError, Result};
 use gtfs::Feed;
+use manifest::{Manifest, PackageFile};
 use report::{Outlook, Report};
+use spelling::Spelling;
+
+const TIMETABLE_FILE: &str = "timetable.ptk";
+const PLACES_FILE: &str = "places.ptk";
+const MAP_FILE: &str = "map.pmtiles";
 
 pub struct Package {
     pub timetable: Vec<u8>,
     pub places: Vec<u8>,
+    pub map: Vec<u8>,
+    pub manifest: Manifest,
     pub report: Report,
 }
 
@@ -30,13 +40,14 @@ pub fn convert(city: &City, timetable: &Path, map: &Path, today: Day) -> Result<
         File::open(path).map_err(|error| ConvertError::unreadable(path.display(), error))
     };
     let feed = Feed::read(BufReader::new(open(timetable)?), city)?;
-    let (timetable, timetable_report) = build::timetable(&feed, city)?;
+    let (mut timetable, timetable_report) = build::timetable(&feed, city)?;
     drop(feed);
     if timetable.info.last_day < today {
         return Err(ConvertError::Expired(timetable.info.last_day));
     }
     let map = fs::read(map).map_err(|error| ConvertError::unreadable(map.display(), error))?;
     let places = places::places(&map, &city.area)?;
+    Spelling::new(&places).correct(&mut timetable);
 
     let timetable_bytes = timetable.encode()?;
     let places_bytes = places.encode()?;
@@ -63,39 +74,62 @@ pub fn convert(city: &City, timetable: &Path, map: &Path, today: Day) -> Result<
         timetable_bytes: timetable_bytes.len(),
         places_bytes: places_bytes.len(),
     };
+    let files = [
+        PackageFile::new(TIMETABLE_FILE, &timetable_bytes),
+        PackageFile::new(PLACES_FILE, &places_bytes),
+        PackageFile::new(MAP_FILE, &map),
+    ];
     Ok(Package {
+        manifest: Manifest::new(city, &timetable.info, today, files),
         timetable: timetable_bytes,
         places: places_bytes,
+        map,
         report,
     })
 }
 
 impl Package {
-    /// Replaces the previous files only after every new one is complete on the disk.
+    /// Writes a folder for the version, and only then the manifest that announces it.
     pub fn save(&self, folder: &Path) -> Result<()> {
+        let version = folder.join(&self.manifest.version);
+        save_files(
+            &version,
+            &[
+                (TIMETABLE_FILE, &self.timetable),
+                (PLACES_FILE, &self.places),
+                (MAP_FILE, &self.map),
+            ],
+        )?;
         let report = self.report.to_string();
-        let files: [(&str, &[u8]); 3] = [
-            ("timetable.ptk", &self.timetable),
-            ("places.ptk", &self.places),
-            ("report.txt", report.as_bytes()),
-        ];
-        fs::create_dir_all(folder)
-            .map_err(|error| ConvertError::unreadable(folder.display(), error))?;
-        let mut unfinished = Unfinished(Vec::new());
-        for (name, bytes) in files {
-            let path = folder.join(format!("{name}.partial"));
-            unfinished.0.push(path.clone());
-            write_whole(&path, bytes)
-                .map_err(|error| ConvertError::unreadable(path.display(), error))?;
-        }
-        for (name, _) in files {
-            let partial = folder.join(format!("{name}.partial"));
-            fs::rename(&partial, folder.join(name))
-                .map_err(|error| ConvertError::unreadable(partial.display(), error))?;
-        }
-        unfinished.0.clear();
-        Ok(())
+        let manifest = self.manifest.envelope()?;
+        save_files(
+            folder,
+            &[
+                ("report.txt", report.as_bytes()),
+                ("manifest", manifest.as_bytes()),
+            ],
+        )
     }
+}
+
+/// Replaces the previous files only after every new one is complete on the disk.
+fn save_files(folder: &Path, files: &[(&str, &[u8])]) -> Result<()> {
+    fs::create_dir_all(folder)
+        .map_err(|error| ConvertError::unreadable(folder.display(), error))?;
+    let mut unfinished = Unfinished(Vec::new());
+    for (name, bytes) in files {
+        let path = folder.join(format!("{name}.partial"));
+        unfinished.0.push(path.clone());
+        write_whole(&path, bytes)
+            .map_err(|error| ConvertError::unreadable(path.display(), error))?;
+    }
+    for (name, _) in files {
+        let partial = folder.join(format!("{name}.partial"));
+        fs::rename(&partial, folder.join(name))
+            .map_err(|error| ConvertError::unreadable(partial.display(), error))?;
+    }
+    unfinished.0.clear();
+    Ok(())
 }
 
 fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
