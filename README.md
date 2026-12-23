@@ -62,7 +62,7 @@ adb reverse tcp:4080 tcp:4080
 adb install app/android/app/build/outputs/apk/release/app-release.apk
 ```
 
-After the download, the application works with the server and the network turned off. To use another address, build with `-PcitiesServer=https://…`. Without HTTPS, only this computer is accepted.
+After the download, the application works with the server and the network turned off. To use another address, set `ORG_GRADLE_PROJECT_citiesServer=https://…` before building. Without HTTPS, only this computer is accepted.
 
 ## Calculate routes
 
