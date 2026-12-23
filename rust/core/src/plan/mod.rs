@@ -1,7 +1,9 @@
 mod days;
+mod journeys;
 mod network;
 mod raptor;
 mod routes;
+mod stops;
 
 use std::sync::atomic::AtomicBool;
 
@@ -15,6 +17,8 @@ use crate::timetable::Timetable;
 use crate::{Point, WalkingEstimate, walking_estimate};
 
 pub use days::{DayKind, HolidayTimetable, service_day};
+pub use journeys::Journey;
+pub use stops::{DepartureTime, LineDepartures, RidePath};
 
 const DAY_SECONDS: i32 = 86_400;
 const WINDOW_SECONDS: i32 = 2 * 3_600;

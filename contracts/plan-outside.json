@@ -1,0 +1,24 @@
+{
+  "answer": {
+    "reason": "destinationOutsideCity",
+    "result": "none",
+    "walk": null
+  },
+  "question": {
+    "ask": "plan",
+    "from": {
+      "lat": -19.9,
+      "lon": -43.9
+    },
+    "holiday": "sunday",
+    "moment": {
+      "day": "2026-06-10",
+      "second": 28000
+    },
+    "to": {
+      "lat": -23.5,
+      "lon": -46.6
+    },
+    "when": "leaveAfter"
+  }
+}

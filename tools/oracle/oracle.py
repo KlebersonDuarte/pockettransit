@@ -18,7 +18,7 @@ import numpy as np
 from numba import njit
 
 sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
-from check_package import EPOCH, read_package, table  # noqa: E402
+from check_package import EPOCH, read_package, table, timetable_of  # noqa: E402
 
 DAY = 86_400
 WINDOW = 7_200
@@ -68,7 +68,7 @@ def is_holiday(day):
 class City:
     def __init__(self, timetable, package):
         archive = zipfile.ZipFile(timetable)
-        self.first, self.last, self.trips = read_package(package / "timetable.ptk")
+        self.first, self.last, self.trips = read_package(timetable_of(package))
         self.described = {
             (datetime.datetime.strptime(row["date"], "%Y%m%d").date() - EPOCH).days
             for row in table(archive, "calendar_dates.txt")
@@ -469,7 +469,7 @@ def main():
     for name in ("searches", "compare"):
         command = commands.add_parser(name)
         command.add_argument("timetable", type=pathlib.Path)
-        command.add_argument("package", type=pathlib.Path, help="folder with timetable.ptk")
+        command.add_argument("package", type=pathlib.Path, help="folder of the city")
         command.add_argument("searches", type=pathlib.Path)
         if name == "compare":
             command.add_argument("answers", type=pathlib.Path)

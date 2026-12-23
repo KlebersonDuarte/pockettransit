@@ -1,0 +1,51 @@
+{
+  "answer": {
+    "path": [
+      [
+        -43.9,
+        -19.9
+      ],
+      [
+        -43.88,
+        -19.9
+      ]
+    ],
+    "stops": [
+      {
+        "lat": -19.9,
+        "lon": -43.9,
+        "name": "Praça Central, 10",
+        "seconds": 0,
+        "stop": 3
+      },
+      {
+        "lat": -19.9,
+        "lon": -43.898,
+        "name": "Rua das Flores, 20",
+        "seconds": 36,
+        "stop": 4
+      },
+      {
+        "lat": -19.9,
+        "lon": -43.89,
+        "name": "Escola",
+        "seconds": 180,
+        "stop": 0
+      },
+      {
+        "lat": -19.9,
+        "lon": -43.88,
+        "name": "Estação Norte plataforma 1",
+        "seconds": 420,
+        "stop": 1
+      }
+    ]
+  },
+  "question": {
+    "ask": "ride",
+    "board": 0,
+    "leave": 3,
+    "pattern": 1,
+    "trip": 0
+  }
+}

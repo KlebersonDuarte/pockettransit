@@ -1,0 +1,8 @@
+services:
+  cities:
+    image: nginx:1.29.4-alpine
+    ports: ["127.0.0.1:4080:80"]
+    volumes: ["./data/out:/usr/share/nginx/html/v1/cities:ro"]
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run]
+    mem_limit: 64m

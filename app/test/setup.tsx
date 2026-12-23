@@ -7,12 +7,28 @@ jest.mock(
 );
 jest.mock('../src/native/NativeTransitCore', () => ({
   __esModule: true,
-  default: { prepareBundledCity: jest.fn(), walkingEstimate: jest.fn() },
+  default: {
+    openCity: jest.fn(),
+    offerCity: jest.fn(),
+    downloadCity: jest.fn(),
+    cancelDownload: jest.fn(),
+    ask: jest.fn(),
+    locate: jest.fn(),
+    readNote: jest.fn(),
+    writeNote: jest.fn(),
+    onDownloadProgress: jest.fn(),
+  },
 }));
 jest.mock('@maplibre/maplibre-react-native', () => {
+  const { useImperativeHandle } = require('react');
   const { View } = require('react-native');
   return {
-    Map: View,
+    Map: ({ ref, ...props }: { ref: unknown }) => {
+      useImperativeHandle(ref, () => ({
+        unproject: async () => [-43.94, -19.93],
+      }));
+      return <View {...props} />;
+    },
     Marker: View,
     GeoJSONSource: View,
     Layer: () => null,

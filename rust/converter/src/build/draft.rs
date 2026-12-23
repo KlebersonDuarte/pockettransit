@@ -2,9 +2,10 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::hash::Hash;
 
+use transit_core::path;
 use transit_core::timetable::{Coordinate, Profile};
 
-use super::{path, times};
+use super::times;
 use crate::gtfs::{Call, Feed, Problem};
 use crate::report::TimetableReport;
 

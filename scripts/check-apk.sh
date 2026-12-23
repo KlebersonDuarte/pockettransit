@@ -4,7 +4,7 @@ set -euo pipefail
 apk="$1"
 tools="$ANDROID_HOME/build-tools/37.0.0"
 readelf="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf)"
-allowed='^android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)$|DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'
+allowed='^android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_COARSE_LOCATION|ACCESS_FINE_LOCATION)$|DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION$'
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failed=0
@@ -26,7 +26,7 @@ while read -r library; do
   done < <("$readelf" -lW "$library" | awk '$1 == "LOAD" { print $NF }')
 done < <(find "$work/lib" -name '*.so')
 
-[ -s "$work/assets/cities/belo-horizonte-center.pmtiles" ] || { echo "Map missing"; failed=1; }
+[ -s "$work/assets/map/sprites/light.json" ] || { echo "Map drawings missing"; failed=1; }
 
 while read -r permission; do
   if ! [[ "$permission" =~ $allowed ]]; then

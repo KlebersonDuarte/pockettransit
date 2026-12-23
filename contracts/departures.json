@@ -1,0 +1,36 @@
+{
+  "answer": {
+    "lines": [
+      {
+        "headsign": "",
+        "line": {
+          "color": "#FFFFFF",
+          "name": "Circular",
+          "number": "20"
+        },
+        "times": [
+          {
+            "isEstimated": true,
+            "second": 112500
+          }
+        ]
+      }
+    ],
+    "stop": {
+      "lat": -19.895,
+      "lon": -43.89,
+      "name": "Mirante",
+      "stop": 2
+    },
+    "wheelchair": null
+  },
+  "question": {
+    "ask": "departures",
+    "holiday": "sunday",
+    "moment": {
+      "day": "2026-06-10",
+      "second": 28000
+    },
+    "stop": 2
+  }
+}

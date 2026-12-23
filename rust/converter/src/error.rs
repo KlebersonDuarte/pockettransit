@@ -39,6 +39,8 @@ pub enum ConvertError {
     Expired(Day),
     #[error("the map has no street or place inside the city")]
     NoPlaces,
+    #[error("the manifest cannot be written: {0}")]
+    Manifest(#[from] serde_json::Error),
     #[error("the package is different after being read again")]
     NotReproduced,
     #[error(transparent)]

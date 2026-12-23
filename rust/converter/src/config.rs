@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use transit_core::timetable::Coordinate;
 
 use crate::error::{ConvertError, Result};
@@ -17,7 +17,7 @@ pub struct City {
     pub map: Source,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Area {
     pub south: f64,
@@ -26,7 +26,7 @@ pub struct Area {
     pub east: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Source {
     pub url: String,

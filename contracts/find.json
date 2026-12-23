@@ -1,0 +1,29 @@
+{
+  "answer": [
+    {
+      "kind": "stop",
+      "lat": -19.9,
+      "lon": -43.898,
+      "name": "Rua das Flores, 20",
+      "neighbourhood": "Centro",
+      "stop": 4
+    },
+    {
+      "kind": "street",
+      "lat": -19.899999,
+      "lon": -43.897998,
+      "name": "Rua das Flores",
+      "neighbourhood": "Centro",
+      "stop": null
+    }
+  ],
+  "question": {
+    "ask": "find",
+    "limit": 5,
+    "near": {
+      "lat": -19.9,
+      "lon": -43.9
+    },
+    "text": "flores 20"
+  }
+}

@@ -1,7 +1,7 @@
 use miniz_oxide::deflate::compress_to_vec_zlib;
 use miniz_oxide::inflate::decompress_to_vec_zlib_with_limit;
 
-const MAIN_VERSION: u16 = 1;
+pub const MAIN_VERSION: u16 = 1;
 const HEADER_BYTES: usize = 16;
 const MOST_SECTIONS: usize = 64;
 const MOST_SECTION_BYTES: usize = 128 * 1024 * 1024;

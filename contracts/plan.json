@@ -1,0 +1,106 @@
+{
+  "answer": {
+    "isOutsideWindow": false,
+    "journeys": [
+      [
+        {
+          "arrival": 29520,
+          "departure": 29100,
+          "steps": [
+            {
+              "arrival": 29520,
+              "board": 0,
+              "departure": 29100,
+              "from": {
+                "lat": -19.9,
+                "lon": -43.9,
+                "name": "Praça Central, 10",
+                "stop": 3
+              },
+              "headsign": "Estação",
+              "isArrivalEstimated": false,
+              "isDepartureEstimated": false,
+              "leave": 3,
+              "line": {
+                "color": "#FF7F2A",
+                "name": "Centro / Estação",
+                "number": "10"
+              },
+              "pattern": 1,
+              "step": "ride",
+              "to": {
+                "lat": -19.9,
+                "lon": -43.88,
+                "name": "Estação Norte plataforma 1",
+                "stop": 1
+              },
+              "trip": 0
+            }
+          ],
+          "transfers": 0,
+          "walkMeters": 0
+        },
+        {
+          "arrival": 33600,
+          "departure": 32400,
+          "steps": [
+            {
+              "arrival": 33600,
+              "board": 0,
+              "departure": 32400,
+              "from": {
+                "lat": -19.9,
+                "lon": -43.9,
+                "name": "Praça Central, 10",
+                "stop": 3
+              },
+              "headsign": "Estação",
+              "isArrivalEstimated": false,
+              "isDepartureEstimated": false,
+              "leave": 3,
+              "line": {
+                "color": "#FF7F2A",
+                "name": "Centro / Estação",
+                "number": "10"
+              },
+              "pattern": 0,
+              "step": "ride",
+              "to": {
+                "lat": -19.9,
+                "lon": -43.88,
+                "name": "Estação Norte plataforma 1",
+                "stop": 1
+              },
+              "trip": 1
+            }
+          ],
+          "transfers": 0,
+          "walkMeters": 0
+        }
+      ]
+    ],
+    "result": "options",
+    "specialDays": [],
+    "walk": {
+      "meters": 2718,
+      "seconds": 2265
+    }
+  },
+  "question": {
+    "ask": "plan",
+    "from": {
+      "lat": -19.9,
+      "lon": -43.9
+    },
+    "holiday": "sunday",
+    "moment": {
+      "day": "2026-06-10",
+      "second": 28000
+    },
+    "to": {
+      "lat": -19.9,
+      "lon": -43.88
+    },
+    "when": "leaveAfter"
+  }
+}
