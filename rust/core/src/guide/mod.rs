@@ -3,6 +3,8 @@
 
 mod track;
 
+use serde::{Deserialize, Serialize};
+
 use crate::timetable::Coordinate;
 use track::{FARTHEST_METERS, Place, Reach, Track};
 
@@ -67,7 +69,7 @@ pub enum Event {
     Over { is_arrival: bool },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Stage {
     /// On the way to the stop of the ride, or waiting there.
     ToStop,
@@ -76,7 +78,7 @@ pub enum Stage {
 }
 
 /// Where the person could have started to ride.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Start {
     pub second: i64,
     pub along: f64,
@@ -84,14 +86,14 @@ pub struct Start {
 }
 
 /// When and where readings started to disagree with the known progress.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Surprise {
     pub second: i64,
     pub along: f64,
 }
 
 /// How the person moves away from the stop where they got off.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Leaving {
     pub second: i64,
     pub meters: f64,
@@ -99,7 +101,7 @@ pub struct Leaving {
 }
 
 /// Everything needed to continue after the phone closes the application.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Progress {
     pub ride: usize,
     pub stage: Stage,
@@ -130,6 +132,8 @@ pub struct View {
     pub ride: usize,
     pub next_stop: usize,
     pub stops_left: usize,
+    /// Part of the ride already travelled, from 0 to 1.
+    pub ridden: f64,
     /// Unknown until the first position.
     pub meters_left: Option<u32>,
     pub arrival: i64,
@@ -284,8 +288,12 @@ impl Guide {
                 .last_position
                 .map(|position| track.meters_to(position, target)),
         };
+        let is_silent = second - progress.last_second > SILENT_SECONDS;
+        let was_alerted = (shown.ride == progress.ride && progress.alerted_at.is_some())
+            || (is_silent && progress.estimated_alerts > shown.ride);
         View {
             stage: shown.stage,
+            ridden: (shown.along / track.length.max(1.0)).clamp(0.0, 1.0),
             ride: shown.ride,
             next_stop,
             stops_left: last - next_stop,
@@ -294,7 +302,7 @@ impl Guide {
             is_estimated,
             is_off_path: progress.is_off_path,
             has_passed: progress.has_passed,
-            must_get_off: shown.stage == Stage::OnBus && is_time(track, shown.along),
+            must_get_off: shown.stage == Stage::OnBus && was_alerted,
             is_over: progress.is_over,
         }
     }

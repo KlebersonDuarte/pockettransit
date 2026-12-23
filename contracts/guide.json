@@ -1,0 +1,151 @@
+{
+  "course": {
+    "arrival": 29400,
+    "day": "2026-06-10",
+    "destination": {
+      "lat": -19.901,
+      "lon": -43.88,
+      "name": "Biblioteca"
+    },
+    "rides": [
+      {
+        "headsign": "Estação Norte",
+        "line": "101",
+        "path": [
+          [
+            -43.9,
+            -19.9
+          ],
+          [
+            -43.88,
+            -19.9
+          ]
+        ],
+        "stops": [
+          {
+            "lat": -19.9,
+            "lon": -43.9,
+            "name": "Praça Central, 10",
+            "second": 28800
+          },
+          {
+            "lat": -19.9,
+            "lon": -43.89,
+            "name": "Escola",
+            "second": 28980
+          },
+          {
+            "lat": -19.9,
+            "lon": -43.88,
+            "name": "Estação Norte",
+            "second": 29220
+          }
+        ]
+      }
+    ],
+    "timeZone": "America/Sao_Paulo"
+  },
+  "updates": [
+    {
+      "at": "start",
+      "update": {
+        "arrival": 29400,
+        "events": [],
+        "hasPassed": false,
+        "isEstimated": false,
+        "isOffPath": false,
+        "isOver": false,
+        "metersLeft": null,
+        "mustGetOff": false,
+        "nextStop": 0,
+        "ridden": 0.0,
+        "ride": 0,
+        "stage": "toStop",
+        "stopsLeft": 2
+      }
+    },
+    {
+      "at": "riding",
+      "update": {
+        "arrival": 29350,
+        "events": [],
+        "hasPassed": false,
+        "isEstimated": false,
+        "isOffPath": false,
+        "isOver": false,
+        "metersLeft": 1443,
+        "mustGetOff": false,
+        "nextStop": 1,
+        "ridden": 0.31,
+        "ride": 0,
+        "stage": "onBus",
+        "stopsLeft": 1
+      }
+    },
+    {
+      "at": "getOff",
+      "update": {
+        "arrival": 29312,
+        "events": [
+          {
+            "event": "getOff",
+            "isEstimated": false,
+            "ride": 0
+          }
+        ],
+        "hasPassed": false,
+        "isEstimated": false,
+        "isOffPath": false,
+        "isOver": false,
+        "metersLeft": 983,
+        "mustGetOff": true,
+        "nextStop": 2,
+        "ridden": 0.53,
+        "ride": 0,
+        "stage": "onBus",
+        "stopsLeft": 0
+      }
+    },
+    {
+      "at": "lost",
+      "update": {
+        "arrival": 29178,
+        "events": [],
+        "hasPassed": false,
+        "isEstimated": true,
+        "isOffPath": false,
+        "isOver": false,
+        "metersLeft": 113,
+        "mustGetOff": false,
+        "nextStop": 2,
+        "ridden": 0.99,
+        "ride": 0,
+        "stage": "toDestination",
+        "stopsLeft": 0
+      }
+    },
+    {
+      "at": "over",
+      "update": {
+        "arrival": 29178,
+        "events": [
+          {
+            "event": "over",
+            "isArrival": false
+          }
+        ],
+        "hasPassed": false,
+        "isEstimated": true,
+        "isOffPath": false,
+        "isOver": true,
+        "metersLeft": 113,
+        "mustGetOff": false,
+        "nextStop": 2,
+        "ridden": 0.99,
+        "ride": 0,
+        "stage": "toDestination",
+        "stopsLeft": 0
+      }
+    }
+  ]
+}

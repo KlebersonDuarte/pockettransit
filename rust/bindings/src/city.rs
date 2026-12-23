@@ -146,12 +146,12 @@ impl City {
     }
 }
 
-fn wrong(reason: impl ToString) -> CoreError {
+pub fn wrong(reason: impl ToString) -> CoreError {
     CoreError::WrongQuestion {
         reason: reason.to_string(),
     }
 }
 
-fn text(answer: &impl Serialize) -> Result<String, CoreError> {
+pub fn text(answer: &impl Serialize) -> Result<String, CoreError> {
     serde_json::to_string(answer).map_err(wrong)
 }

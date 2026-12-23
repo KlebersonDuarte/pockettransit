@@ -1,6 +1,8 @@
 mod check;
 pub(crate) mod codec;
 
+use serde::{Deserialize, Serialize};
+
 use crate::day::Day;
 
 pub use check::overtakes;
@@ -43,7 +45,7 @@ pub struct Line {
     pub agency: u16,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Coordinate {
     pub lat_e6: i32,
     pub lon_e6: i32,
