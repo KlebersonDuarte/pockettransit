@@ -4,7 +4,7 @@ Public transport directions calculated on the phone, without internet.
 
 PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off. The first city is Belo Horizonte, Brazil.
 
-**Status:** in development. Parts 1 and 2 of 7 are ready: an offline map with Rust code inside a React Native application, and the converter that turns a public timetable into a compact city package.
+**Status:** in development. Parts 1 to 3 of 7 are ready: an offline map with Rust code inside a React Native application, the converter that turns a public timetable into a compact city package, and the route calculation. The screens that use it come in part 4.
 
 ## Structure
 
@@ -15,7 +15,7 @@ PocketTransit downloads a city once and answers in airplane mode: which bus to t
 | `rust/bindings`, `rust/bindgen` | Layer that exposes the core to Kotlin |
 | `rust/converter` | Command that creates a city package |
 | `cities/` | One configuration file for each city |
-| `tools/` | Independent check of a package |
+| `tools/` | Independent check of a package and independent route calculator |
 | `scripts/` | Build scripts used locally and in CI |
 
 ## Build
@@ -49,6 +49,20 @@ python tools/check_package.py data/bh.zip data/out/belo-horizonte
 | Porto Alegre | 42 MB of stop times | 0.5 MB + 0.3 MB of places | 28,896 | 4 s, 78 MB |
 
 Measured in December 2026. The same source always creates identical bytes. The last command compares random trips with the original files and shares no code with the converter.
+
+## Calculate routes
+
+`rust/core/src/plan` answers with every option that no other beats in departure, arrival and number of buses. It uses [RAPTOR](https://www.microsoft.com/en-us/research/publication/round-based-public-transit-routing/) over a range of departures, from the last to the first, and the same code with time reversed answers "arrive by".
+
+`tools/oracle` is a second calculator, only for tests. It uses another algorithm (Connection Scan) in another language, and also follows each option of the core step by step.
+
+```bash
+python -m venv .venv && . .venv/bin/activate && pip install -r tools/oracle/requirements.txt
+python tools/oracle/oracle.py searches data/bh.zip data/out/belo-horizonte data/searches.tsv
+(cd rust && cargo run --release -p transit-core --example search -- \
+  ../data/out/belo-horizonte/timetable.ptk ../data/searches.tsv ../data/answers.tsv)
+python tools/oracle/oracle.py compare data/bh.zip data/out/belo-horizonte data/searches.tsv data/answers.tsv
+```
 
 ## Test
 
