@@ -22,3 +22,4 @@ rust/generated/
 data/
 
 __pycache__/
+.venv/
