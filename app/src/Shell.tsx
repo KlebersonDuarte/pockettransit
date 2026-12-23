@@ -96,11 +96,13 @@ export function Shell({ city }: { city: City }) {
   );
 
   const isPicking = base.name === 'pick';
+  const reading = useRef(0);
   const readMiddle = useCallback(async () => {
+    const turn = ++reading.current;
     const point = await map.current?.middle();
     if (!point) return;
     const near = await nearestStop(point).catch(() => null);
-    setPicked({ point, near });
+    if (turn === reading.current) setPicked({ point, near });
   }, []);
   useEffect(() => {
     if (isPicking) readMiddle();
