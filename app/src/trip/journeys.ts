@@ -55,6 +55,11 @@ export function piecesOf(option: TripOption): Piece[] {
   return pieces;
 }
 
+/** The same minutes that the clock times of the trip show. */
+export function durationOf({ departure, arrival }: TripOption): number {
+  return (Math.floor(arrival / 60) - Math.floor(departure / 60)) * 60;
+}
+
 export type Remark = 'fastest' | 'fewestTransfers' | 'leastWalking';
 
 /** What is special about each way, compared with the others. */

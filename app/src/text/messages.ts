@@ -33,7 +33,7 @@ const en = {
   edit: 'Edit',
   done: 'Done',
   remove: (name: string) => `Remove ${name}`,
-  tapStops: 'Bring the map closer to see the stops, and touch one.',
+  tapStops: 'Touch a stop on the map to see its next buses.',
   tripTo: (to: string) => `to ${to}`,
 
   searchHint: 'Street and number, stop or place',
@@ -223,7 +223,7 @@ const pt: Messages = {
   edit: 'Editar',
   done: 'Pronto',
   remove: name => `Remover ${name}`,
-  tapStops: 'Aproxime o mapa para ver os pontos de ônibus e toque em um.',
+  tapStops: 'Toque em um ponto no mapa para ver os próximos ônibus dele.',
   tripTo: to => `até ${to}`,
 
   searchHint: 'Rua e número, ponto ou lugar',

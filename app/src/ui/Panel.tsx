@@ -2,13 +2,23 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../theme/theme';
+import {
+  METAL,
+  RAIL,
+  RAIL_OUTLINE,
+  RAIL_SHINE,
+  useTheme,
+} from '../theme/theme';
 import { useLayout } from './useLayout';
 
-type Props = { header?: ReactNode; footer?: ReactNode; children: ReactNode };
+type Props = {
+  header?: ReactNode;
+  hasRail?: boolean;
+  children: ReactNode;
+};
 
 /** The part of the screen that the thumb reaches. */
-export function Panel({ header, footer, children }: Props) {
+export function Panel({ header, hasRail = false, children }: Props) {
   const { colors } = useTheme();
   const { isSideBySide } = useLayout();
   const insets = useSafeAreaInsets();
@@ -25,6 +35,13 @@ export function Panel({ header, footer, children }: Props) {
         { backgroundColor: colors.sheet },
       ]}
     >
+      {hasRail && !isSideBySide && (
+        <View style={styles.rail}>
+          <View style={styles.shine} />
+          <View style={[styles.joint, styles.jointStart]} />
+          <View style={[styles.joint, styles.jointEnd]} />
+        </View>
+      )}
       {header && <View style={[styles.header, sides]}>{header}</View>}
       <ScrollView
         style={styles.scroll}
@@ -33,18 +50,11 @@ export function Panel({ header, footer, children }: Props) {
           styles.content,
           sides,
           !header && styles.noHeader,
-          !footer && { paddingBottom: insets.bottom + 20 },
+          { paddingBottom: insets.bottom + 20 },
         ]}
       >
         {children}
       </ScrollView>
-      {footer && (
-        <View
-          style={[styles.footer, sides, { paddingBottom: insets.bottom + 14 }]}
-        >
-          {footer}
-        </View>
-      )}
     </Animated.View>
   );
 }
@@ -55,6 +65,26 @@ const styles = StyleSheet.create({
   header: { paddingTop: 12, paddingBottom: 6 },
   noHeader: { paddingTop: 18 },
   scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { gap: 12, paddingBottom: 12 },
-  footer: { paddingTop: 8 },
+  content: { gap: 12 },
+  rail: {
+    height: 16,
+    marginTop: -8,
+    backgroundColor: RAIL,
+    borderColor: RAIL_OUTLINE,
+    borderTopWidth: 3,
+    borderBottomWidth: 3,
+  },
+  shine: { height: 2.5, marginTop: 2, backgroundColor: RAIL_SHINE },
+  joint: {
+    position: 'absolute',
+    top: -7,
+    width: 14,
+    height: 24,
+    borderRadius: 4,
+    borderWidth: 3,
+    borderColor: RAIL_OUTLINE,
+    backgroundColor: METAL,
+  },
+  jointStart: { left: 22 },
+  jointEnd: { right: 22 },
 });

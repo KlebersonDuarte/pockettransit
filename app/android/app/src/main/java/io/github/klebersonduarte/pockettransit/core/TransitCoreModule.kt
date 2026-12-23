@@ -37,7 +37,7 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
         Arguments.createMap().apply {
             putString("manifest", manifest.payload)
             putDouble("receivedBytes", store.receivedBytes(manifest).toDouble())
-            putBoolean("isMetered", context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+            putBoolean("isMetered", isMobileData())
         }
     }
 
@@ -89,6 +89,11 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
         files.shutdown()
         questions.shutdown()
         super.invalidate()
+    }
+
+    private fun isMobileData(): Boolean {
+        val network = context.getSystemService(ConnectivityManager::class.java)
+        return network.activeNetwork != null && network.isActiveNetworkMetered
     }
 
     private fun notes() = context.getSharedPreferences("notes", Context.MODE_PRIVATE)

@@ -36,6 +36,7 @@ export function StartPanel() {
 
   return (
     <Panel
+      hasRail
       header={
         <Touch
           onPress={() => go({ name: 'search', field: 'to' })}

@@ -39,7 +39,13 @@ import { IconButton, TextButton, Touch } from '../ui/Touch';
 import { useText } from '../ui/useText';
 import { Handrail } from './Handrail';
 import type { OptionsAnswer } from './journeys';
-import { isEstimated, piecesOf, remarksOf, stillPossible } from './journeys';
+import {
+  durationOf,
+  isEstimated,
+  piecesOf,
+  remarksOf,
+  stillPossible,
+} from './journeys';
 import type { Plan } from './plan';
 import { calculate, isOld, isSamePlace, keyOf, plan, searchOf } from './plan';
 
@@ -421,7 +427,7 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const next = others
     .slice(0, NEXT_TIMES)
     .map(option => write(option.departure));
-  const duration = formatDuration(first.arrival - first.departure, messages);
+  const duration = formatDuration(durationOf(first), messages);
   const details = [
     messages.transfers(first.transfers),
     first.walkMeters > 0 &&

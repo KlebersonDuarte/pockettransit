@@ -36,7 +36,7 @@ import { Panel } from '../ui/Panel';
 import { showToast } from '../ui/toast';
 import { IconButton, TextButton, Touch } from '../ui/Touch';
 import { useText } from '../ui/useText';
-import { isEstimated, isRide, piecesOf } from './journeys';
+import { durationOf, isEstimated, isRide, piecesOf } from './journeys';
 import { LinePlate } from './LinePlate';
 
 type Props = {
@@ -67,7 +67,7 @@ export function TripPanel(props: Props) {
           <IconButton icon="back" label={messages.back} onPress={goBack} />
           <View style={styles.figures} accessible>
             <Text style={[type.figure, ink]}>
-              {formatDuration(option.arrival - option.departure, messages)}
+              {formatDuration(durationOf(option), messages)}
             </Text>
             <Text style={[type.time, ink]}>
               {messages.between(

@@ -35,7 +35,7 @@ import { useDrawing } from './useDrawing';
 
 const STOPS_ZOOM = 14.3;
 const FOCUS_ZOOM = 16;
-const START_ZOOM = 12.8;
+const START_ZOOM = 14.8;
 const NOTHING: Position[] = [];
 
 export type Covered = { top: number; right: number; bottom: number };
@@ -52,7 +52,9 @@ type Props = {
 };
 
 // Outlives the map, because Android creates it again when the text size changes.
-let lastView: { center: Position; zoom: number } | null = null;
+type MapView = { center: Position; zoom: number };
+let lastView: MapView | null = null;
+let viewBeforeScene: MapView | null = null;
 
 export function CityMap(props: Props) {
   const { ref, city, scene, covered, onStop, onMove, onFail } = props;
@@ -108,6 +110,7 @@ export function CityMap(props: Props) {
       bottom: bottom + 44,
       left: 44,
     };
+    if (target || focus) viewBeforeScene ??= lastView;
     if (target) {
       camera.current?.fitBounds(target, { padding, duration });
     } else if (focus) {
@@ -117,6 +120,13 @@ export function CityMap(props: Props) {
         padding: { top, right, bottom, left: 0 },
         duration,
       });
+    } else if (viewBeforeScene) {
+      camera.current?.easeTo({
+        ...viewBeforeScene,
+        padding: { top: 0, right: 0, bottom: 0, left: 0 },
+        duration,
+      });
+      viewBeforeScene = null;
     }
   }, [target, focus, top, right, bottom, isLoaded, size.width, duration]);
 
@@ -132,6 +142,7 @@ export function CityMap(props: Props) {
       <Map
         ref={map}
         testID="map"
+        importantForAccessibility="no-hide-descendants"
         style={styles.fill}
         mapStyle={mapStyle}
         attribution={false}

@@ -58,9 +58,13 @@ it('finds a trip and shows it step by step', async () => {
 
 it('shows the next buses of a stop touched on the map', async () => {
   await start();
-  await fireEvent(screen.getByTestId('stops'), 'press', {
-    nativeEvent: { features: [{ properties: { stop: 2 } }] },
-  });
+  await fireEvent(
+    screen.getByTestId('stops', { includeHiddenElements: true }),
+    'press',
+    {
+      nativeEvent: { features: [{ properties: { stop: 2 } }] },
+    },
+  );
   await settle();
   expect(screen.getByText('Mirante')).toBeOnTheScreen();
   expect(screen.getByText('~07:15 tomorrow')).toBeOnTheScreen();

@@ -22,7 +22,11 @@ export default function App() {
     <SafeAreaProvider>
       <TextProvider>
         <StatusBar
-          barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
+          barStyle={
+            scheme === 'dark' || state.status !== 'ready'
+              ? 'light-content'
+              : 'dark-content'
+          }
         />
         {state.status === 'ready' ? (
           <Shell city={state.city} />
