@@ -18,7 +18,10 @@ const STREET_TYPES: [&str; 9] = [
 ];
 
 /// Names of the map, which have the accents that the timetable lost.
-pub struct Spelling(HashMap<String, String>);
+pub struct Spelling {
+    names: HashMap<String, String>,
+    words: HashMap<String, String>,
+}
 
 impl Spelling {
     pub fn new(places: &Places) -> Self {
@@ -39,7 +42,10 @@ impl Spelling {
                 name.clone_from(&place.name);
             }
         }
-        Self(names)
+        Self {
+            names,
+            words: usual_words(places),
+        }
     }
 
     pub fn correct(&self, timetable: &mut Timetable) {
@@ -55,7 +61,7 @@ impl Spelling {
     }
 
     fn known(&self, name: &str) -> Option<&String> {
-        self.0.get(&search_key(name))
+        self.names.get(&search_key(name))
     }
 
     fn address(&self, name: &str) -> String {
@@ -81,7 +87,8 @@ impl Spelling {
         if let Some(known) = self.known(name) {
             return known.clone();
         }
-        let parts: Vec<String> = name
+        let quiet = self.quiet(name);
+        let parts: Vec<String> = quiet
             .split('/')
             .map(|part| self.words(part.trim()))
             .filter(|part| !part.is_empty())
@@ -89,7 +96,38 @@ impl Spelling {
         parts.join(" / ")
     }
 
+    /// "ALTO CAICARA - MADRUGAO" becomes "Alto Caiçara - Madrugão".
+    fn quiet(&self, name: &str) -> String {
+        let is_shouted = name.chars().filter(|letter| letter.is_alphabetic()).count() > 5
+            && !name.chars().any(char::is_lowercase);
+        if !is_shouted {
+            return name.to_owned();
+        }
+        let spaced = name.replace('_', " ").replace('.', ". ");
+        let words: Vec<String> = spaced
+            .split_whitespace()
+            .map(|word| self.quiet_word(word))
+            .collect();
+        words.join(" ")
+    }
+
+    fn quiet_word(&self, word: &str) -> String {
+        let title = title_case(word);
+        let bare = title.trim_end_matches('.');
+        if let Some((_, long)) = ABBREVIATIONS.iter().find(|(short, _)| *short == bare) {
+            return (*long).to_owned();
+        }
+        if bare == "Via" || CONNECTORS.contains(&bare) {
+            return bare.to_lowercase();
+        }
+        if bare == "Madrugao" {
+            return "Madrugão".to_owned();
+        }
+        self.words.get(&search_key(word)).cloned().unwrap_or(title)
+    }
+
     fn words(&self, name: &str) -> String {
+        let name = name.replace(" -", " - ").replace("  ", " ");
         let mut words: Vec<String> = name.split(' ').map(str::to_owned).collect();
         let first = words[0].trim_end_matches('.');
         if let Some((_, long)) = ABBREVIATIONS.iter().find(|(short, _)| *short == first) {
@@ -105,6 +143,38 @@ impl Spelling {
         let name = words.join(" ");
         self.known(&name).cloned().unwrap_or(name)
     }
+}
+
+/// The most common way to write each word in the names of the map.
+fn usual_words(places: &Places) -> HashMap<String, String> {
+    let mut counts: HashMap<String, HashMap<&str, usize>> = HashMap::new();
+    for place in &places.places {
+        for word in place.name.split_whitespace() {
+            if word.chars().all(char::is_alphanumeric) {
+                let forms = counts.entry(search_key(word)).or_default();
+                *forms.entry(word).or_default() += 1;
+            }
+        }
+    }
+    counts
+        .into_iter()
+        .filter_map(|(key, forms)| {
+            let (form, _) = forms
+                .into_iter()
+                .max_by_key(|&(form, count)| (count, form))?;
+            Some((key, form.to_owned()))
+        })
+        .collect()
+}
+
+fn title_case(word: &str) -> String {
+    let mut letters = word.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first
+            .to_uppercase()
+            .chain(letters.flat_map(char::to_lowercase))
+            .collect()
+    })
 }
 
 /// Numbers such as "Xxiii", which the timetable writes as a common word.
@@ -151,6 +221,11 @@ mod tests {
             ("Rua Dos Aimores 20", "Rua dos Aimores, 20"),
             ("Rua Pio Xii", "Rua Pio XII"),
             ("Estação Norte plataforma 1", "Estação Norte plataforma 1"),
+            (
+                "Estação Barreiro -Plataforma B6",
+                "Estação Barreiro - Plataforma B6",
+            ),
+            ("Praça Sete - Centro", "Praça Sete - Centro"),
             ("519", "519"),
             ("", ""),
         ] {
@@ -167,5 +242,29 @@ mod tests {
         );
         assert_eq!(spelling.route("Ceu Azul"), "Céu Azul");
         assert_eq!(spelling.route(" / "), "");
+    }
+
+    #[test]
+    fn stops_shouting() {
+        let spelling = spelling(&[
+            "Rua Caiçara",
+            "Praça da Liberdade",
+            "Campus UFMG",
+            "Avenida João XXIII",
+        ]);
+        for (source, expected) in [
+            (
+                "ALTO CAICARA / PCA. DA LIBERDADE - MADRUGAO",
+                "Alto Caiçara / Praça da Liberdade - Madrugão",
+            ),
+            (
+                "UFMG VIA AV.JOAO XXIII - MADRUGAO_CARNAVAL",
+                "UFMG via Avenida João XXIII - Madrugão Carnaval",
+            ),
+            ("UFMG", "UFMG"),
+            ("Estação UFMG", "Estação UFMG"),
+        ] {
+            assert_eq!(spelling.route(source), expected, "{source}");
+        }
     }
 }
