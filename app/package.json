@@ -51,5 +51,10 @@
     "android": {
       "javaPackageName": "io.github.klebersonduarte.pockettransit.specs"
     }
+  },
+  "overrides": {
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    }
   }
 }
