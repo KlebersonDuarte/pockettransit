@@ -6,6 +6,8 @@ react {
     autolinkLibrariesWithApp()
 }
 
+def citiesServer = project.findProperty("citiesServer") ?: "http://127.0.0.1:4080"
+
 def reactNativeArchitectures() {
     return project.findProperty("reactNativeArchitectures") ?: "arm64-v8a,x86_64"
 }
@@ -21,12 +23,14 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "0.1.0"
+        buildConfigField "String", "CITY", '"belo-horizonte"'
+        buildConfigField "String", "CITY_SERVER", "\"$citiesServer\""
         ndk {
             abiFilters(*reactNativeArchitectures().split(","))
         }
     }
-    androidResources {
-        noCompress += "pmtiles"
+    buildFeatures {
+        buildConfig true
     }
     sourceSets {
         main.java.srcDirs += "${rootDir}/../../rust/generated/kotlin"
@@ -54,7 +58,9 @@ android {
 dependencies {
     implementation("com.facebook.react:react-android")
     implementation("com.facebook.react:hermes-android")
+    implementation("androidx.core:core-ktx:1.17.0")
     implementation("net.java.dev.jna:jna:5.19.1@aar")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }
