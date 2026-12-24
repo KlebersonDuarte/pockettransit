@@ -4,7 +4,7 @@ Public transport directions calculated on the phone, without internet.
 
 PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off. The first city is Belo Horizonte, Brazil.
 
-**Status:** in development. Parts 1 to 4 of 7 are ready: a person downloads a city, finds a trip without internet and sees it on the map, step by step. The guided trip with an alert before the stop comes in part 5.
+**Status:** in development. Parts 1 to 5 of 7: a person downloads a city, finds a trip without internet, sees it on the map and gets an alert before the stop with the screen off. The server with live buses comes in part 6.
 
 ## Structure
 
@@ -77,6 +77,16 @@ python tools/oracle/oracle.py searches data/bh.zip data/out/belo-horizonte data/
   ../data/out/belo-horizonte/*/timetable.ptk ../data/searches.tsv ../data/answers.tsv)
 python tools/oracle/oracle.py compare data/bh.zip data/out/belo-horizonte data/searches.tsv data/answers.tsv
 ```
+
+## Follow a trip
+
+`rust/core/src/guide` receives the time and the location and answers with the stage of the trip, the stops left and the events. It has no Android inside, so its tests simulate thousands of trips with noise and tunnels in seconds. A foreground service in Kotlin (`app/android/.../guide`) feeds it with the screen off and shows the notifications.
+
+- The alert happens when the bus leaves the stop before the right one, or 400 m before it, whichever comes first.
+- Without GPS, the trip follows the timetable and says so.
+- The location never leaves the phone. The trip in progress is deleted when it ends.
+
+The alert is a help and can fail. The application says it before the first trip.
 
 ## Test
 

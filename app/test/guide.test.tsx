@@ -58,8 +58,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-async function openTrip() {
-  const app = await start();
+async function openTripOver() {
   await act(async () => {
     navigation.set(current => ({
       ...current,
@@ -72,7 +71,11 @@ async function openTrip() {
     }));
   });
   await settle();
-  return app;
+}
+
+async function openTrip() {
+  await start();
+  await openTripOver();
 }
 
 async function openRunning(at: string, change: Partial<TripUpdate> = {}) {
@@ -146,6 +149,40 @@ it('starts at once when everything was already accepted', async () => {
   await settle();
   expect(ask).not.toHaveBeenCalled();
   expect(core.startTrip).toHaveBeenCalledTimes(1);
+});
+
+it('starts one trip after two quick touches', async () => {
+  core.tripReadiness.mockReturnValue({ ...READY, isAllowed: false });
+  await openTrip();
+  await press('Tell me when to get off');
+  core.tripReadiness.mockReturnValue(READY);
+  const button = screen.getByText('Start the trip');
+  await act(async () => {
+    fireEvent.press(button);
+    fireEvent.press(button);
+  });
+  await settle();
+  expect(core.startTrip).toHaveBeenCalledTimes(1);
+});
+
+it('says when a trip for later can start', async () => {
+  jest.setSystemTime(new Date('2026-06-10T09:00:00Z'));
+  await openTrip();
+  expect(screen.queryByText('Tell me when to get off')).toBeNull();
+  expect(screen.getByText(/^From 07:05 on/)).toBeOnTheScreen();
+});
+
+it('does not offer the alert for a trip that is over', async () => {
+  jest.setSystemTime(new Date('2026-06-10T12:00:00Z'));
+  await openTrip();
+  expect(screen.queryByText('Tell me when to get off')).toBeNull();
+  expect(screen.queryByText(/the app can tell you/)).toBeNull();
+});
+
+it('says that starting another trip replaces the current one', async () => {
+  await openRunning('riding');
+  await openTripOver();
+  expect(screen.getByText('Switch to this trip')).toBeOnTheScreen();
 });
 
 it('says so when the trip cannot start', async () => {
