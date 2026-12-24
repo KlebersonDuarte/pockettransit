@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Moment } from '../core/answers';
 import { clockTime } from '../core/clock';
-import { failureOf, locate } from '../core/transitCore';
+import {
+  currentTrip,
+  failureOf,
+  locate,
+  tripReadiness,
+} from '../core/transitCore';
 import { goBack, planBetween } from '../state/navigation';
 import { formatDistance, formatTime } from '../text/format';
 import type { Messages } from '../text/messages';
@@ -37,14 +42,7 @@ export function GuidePanel({ now }: { now: Moment }) {
       />
     );
   }
-  if (!update) {
-    return (
-      <Panel
-        header={<BusSign title={messages.startingTrip} />}
-        footer={<EndTrip />}
-      />
-    );
-  }
+  if (!update) return <StartingPanel />;
 
   const ride = course.rides[update.ride];
   const next = course.rides[update.ride + 1];
@@ -113,6 +111,44 @@ export function GuidePanel({ now }: { now: Moment }) {
           )}
         />
       )}
+    </Panel>
+  );
+}
+
+/** Android refuses to follow a trip after the person takes the location away. */
+function StartingPanel() {
+  const { messages } = useText();
+  const [isAllowed, setIsAllowed] = useState(() => tripReadiness().isAllowed);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state !== 'active') return;
+      const { isAllowed: isNowAllowed } = tripReadiness();
+      setIsAllowed(isNowAllowed);
+      if (isNowAllowed) currentTrip().catch(() => null);
+    });
+    return () => subscription.remove();
+  }, []);
+  if (isAllowed) {
+    return (
+      <Panel
+        header={<BusSign title={messages.startingTrip} />}
+        footer={<EndTrip />}
+      />
+    );
+  }
+  return (
+    <Panel
+      header={
+        <BusSign title={messages.tripStopped} detail={messages.allowLocation} />
+      }
+      footer={
+        <StopButton
+          label={messages.openSettings}
+          onPress={() => Linking.openSettings()}
+        />
+      }
+    >
+      <EndTrip />
     </Panel>
   );
 }

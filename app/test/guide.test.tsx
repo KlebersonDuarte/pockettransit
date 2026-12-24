@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { PermissionsAndroid } from 'react-native';
+import { AppState, Linking, PermissionsAndroid } from 'react-native';
 import type { PlanAnswer, RideDetails } from '../src/core/answers';
 import { courseOf, placesOnRail, pointOnPath } from '../src/guide/course';
 import type { TripUpdate } from '../src/guide/guideState';
@@ -156,13 +156,14 @@ it('starts one trip after two quick touches', async () => {
   await openTrip();
   await press('Tell me when to get off');
   core.tripReadiness.mockReturnValue(READY);
-  const button = screen.getByText('Start the trip');
+  const button = screen.getByRole('button', { name: 'Start the trip' });
   await act(async () => {
-    fireEvent.press(button);
-    fireEvent.press(button);
+    button.props.onClick();
+    button.props.onClick();
   });
   await settle();
   expect(core.startTrip).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Starting the trip')).toBeOnTheScreen();
 });
 
 it('says when a trip for later can start', async () => {
@@ -206,6 +207,31 @@ it('shows again the trip that was going on', async () => {
     screen.getByText(messagesFor('en').stopsUntil(stopsLeft + 1)),
   ).toBeOnTheScreen();
   expect(screen.queryByTestId('lit-sign')).toBeNull();
+});
+
+it('continues a stopped trip after the location is allowed again', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  core.tripReadiness.mockReturnValue({ ...READY, isAllowed: false });
+  core.currentTrip.mockResolvedValue({
+    course: JSON.stringify(course),
+    update: null,
+  });
+  await start();
+  expect(screen.getByText('The trip stopped')).toBeOnTheScreen();
+  expect(screen.queryByText('Starting the trip')).toBeNull();
+  await press('Open settings');
+  expect(openSettings).toHaveBeenCalledTimes(1);
+
+  core.tripReadiness.mockReturnValue(READY);
+  core.currentTrip.mockClear();
+  await act(async () => {
+    for (const [, changed] of listen.mock.calls) changed('active');
+  });
+  expect(core.currentTrip).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Starting the trip')).toBeOnTheScreen();
+  await receive(JSON.stringify(updateAt('riding')));
+  expect(screen.queryByText('Starting the trip')).toBeNull();
 });
 
 it('lights the sign when it is time to get off', async () => {

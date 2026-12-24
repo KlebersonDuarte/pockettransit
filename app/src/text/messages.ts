@@ -152,6 +152,8 @@ const en = {
       'Notifications are off. The phone will vibrate, but without sound or text.',
   },
   startingTrip: 'Starting the trip',
+  tripStopped: 'The trip stopped',
+  allowLocation: 'Allow the location to continue.',
   takeLine: (line: string, place: string) => `Take ${line} towards ${place}`,
   takeAt: (stop: string, time: string) => `${time}, at ${stop}`,
   stopsUntil: (count: number) =>
@@ -391,6 +393,8 @@ const pt: Messages = {
       'As notificações estão desligadas. O celular vai vibrar, mas sem som nem texto.',
   },
   startingTrip: 'Começando a viagem',
+  tripStopped: 'A viagem parou',
+  allowLocation: 'Permita a localização para continuar.',
   takeLine: (line, place) => `Pegue a ${line} sentido ${place}`,
   takeAt: (stop, time) => `${time}, em ${stop}`,
   stopsUntil: count =>
