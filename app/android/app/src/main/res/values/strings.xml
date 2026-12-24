@@ -4,7 +4,7 @@
     <string name="alert_channel">Time to get off</string>
     <string name="alert_channel_about">Vibrates and rings before the stop where you get off.</string>
     <string name="take_line">Take line %1$s</string>
-    <string name="take_line_text">At %1$s, %2$s</string>
+    <string name="take_line_text">%2$s, at %1$s</string>
     <string name="leave_at">Get off at %1$s</string>
     <string name="next_stop">%1$s. Next: %2$s</string>
     <string name="next_short">Next stop</string>

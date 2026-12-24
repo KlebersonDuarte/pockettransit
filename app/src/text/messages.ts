@@ -152,8 +152,8 @@ const en = {
       'Notifications are off. The phone will vibrate, but without sound or text.',
   },
   startingTrip: 'Starting the trip',
-  takeLine: (line: string, place: string) => `Take ${line}, ${place}`,
-  takeAt: (stop: string, time: string) => `At ${stop}, ${time}`,
+  takeLine: (line: string, place: string) => `Take ${line} towards ${place}`,
+  takeAt: (stop: string, time: string) => `${time}, at ${stop}`,
   stopsUntil: (count: number) =>
     count === 1 ? '1 stop left' : `${count} stops left`,
   getOffAt: (stop: string) => `Get off at ${stop}`,
@@ -168,7 +168,7 @@ const en = {
   nextStopIs: (stop: string) => `Next stop: ${stop}`,
   stillAway: (distance: string) => `${distance} away`,
   thenTake: (line: string, stop: string, time: string) =>
-    `Then take ${line} at ${stop}, ${time}`,
+    `Then, at ${time}, take ${line} at ${stop}`,
   expectedArrival: (time: string) => `Expected arrival: ${time}`,
   endTrip: 'End trip',
   confirmEnd: 'End now? The app will not tell you when to get off.',
@@ -390,8 +390,8 @@ const pt: Messages = {
       'As notificações estão desligadas. O celular vai vibrar, mas sem som nem texto.',
   },
   startingTrip: 'Começando a viagem',
-  takeLine: (line, place) => `Pegue a ${line}, ${place}`,
-  takeAt: (stop, time) => `Em ${stop}, ${time}`,
+  takeLine: (line, place) => `Pegue a ${line} sentido ${place}`,
+  takeAt: (stop, time) => `${time}, em ${stop}`,
   stopsUntil: count =>
     count === 1 ? 'Falta 1 ponto' : `Faltam ${count} pontos`,
   getOffAt: stop => `Desça em ${stop}`,
@@ -405,7 +405,8 @@ const pt: Messages = {
     'O ônibus saiu do caminho da viagem. Pode ser um desvio ou outra linha.',
   nextStopIs: stop => `Próximo ponto: ${stop}`,
   stillAway: distance => `Faltam ${distance}`,
-  thenTake: (line, stop, time) => `Depois, pegue a ${line} em ${stop}, ${time}`,
+  thenTake: (line, stop, time) =>
+    `Depois, às ${time}, pegue a ${line} em ${stop}`,
   expectedArrival: time => `Chegada prevista: ${time}`,
   endTrip: 'Encerrar viagem',
   confirmEnd: 'Encerrar agora? O app não vai avisar a hora de descer.',

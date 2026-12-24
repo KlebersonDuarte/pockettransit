@@ -3,7 +3,7 @@
     <string name="alert_channel">Hora de descer</string>
     <string name="alert_channel_about">Vibra e toca antes do ponto em que você desce.</string>
     <string name="take_line">Pegue a linha %1$s</string>
-    <string name="take_line_text">Em %1$s, %2$s</string>
+    <string name="take_line_text">%2$s, em %1$s</string>
     <string name="leave_at">Desça em %1$s</string>
     <string name="next_stop">%1$s. Próximo: %2$s</string>
     <string name="next_short">Próximo ponto</string>
