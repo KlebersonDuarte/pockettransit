@@ -76,9 +76,12 @@ export function GuidePanel({ now }: { now: Moment }) {
         <Fact icon="here" text={messages.withoutGps} isAlert />
       )}
       {update.isOffPath && (
-        <Fact icon="info" text={messages.offPathWhy} isAlert />
+        <Fact
+          icon="point"
+          text={messages.getOffAt(ride.stops[ride.stops.length - 1].name)}
+        />
       )}
-      {update.stage === 'onBus' && update.stopsLeft > 0 && (
+      {update.stage === 'onBus' && update.stopsLeft > 0 && !isLost && (
         <Fact
           icon="bus"
           text={messages.nextStopIs(ride.stops[update.nextStop].name)}
@@ -100,25 +103,29 @@ export function GuidePanel({ now }: { now: Moment }) {
           )}
         />
       )}
-      <Fact
-        icon="clock"
-        text={messages.expectedArrival(
-          formatTime(update.arrival, course.day, now.day, messages),
-        )}
-      />
-      {isLost && <EndTrip />}
+      {isLost ? (
+        <EndTrip />
+      ) : (
+        <Fact
+          icon="clock"
+          text={messages.expectedArrival(
+            formatTime(update.arrival, course.day, now.day, messages),
+          )}
+        />
+      )}
     </Panel>
   );
 }
 
 function signOf(
   { rides, destination }: Course,
-  { stage, ride, stopsLeft, mustGetOff, hasPassed, isEstimated }: TripUpdate,
+  update: TripUpdate,
   messages: Messages,
 ): { title: string; detail: string } {
-  const { line, stops, headsign } = rides[ride];
+  const { stage, stopsLeft, mustGetOff, isEstimated } = update;
+  const { line, stops, headsign } = rides[update.ride];
   const last = stops[stops.length - 1].name;
-  if (hasPassed)
+  if (update.hasPassed)
     return { title: messages.passedStop, detail: messages.getOffSoon };
   if (mustGetOff) {
     return {
@@ -126,6 +133,8 @@ function signOf(
       detail: isEstimated ? messages.checkOutside(last) : last,
     };
   }
+  if (update.isOffPath)
+    return { title: messages.offPath, detail: messages.offPathWhy };
   if (stage === 'toStop') {
     return {
       title: messages.takeLine(line, headsign),

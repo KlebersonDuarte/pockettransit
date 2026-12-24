@@ -219,7 +219,10 @@ export function Shell({ city }: { city: City }) {
               { backgroundColor: colors.sheet },
             ]}
           >
-            <Text style={[type.credit, { color: colors.text }]}>
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={[type.credit, { color: colors.text }]}
+            >
               © OpenStreetMap
             </Text>
           </Pressable>

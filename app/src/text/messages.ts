@@ -164,8 +164,8 @@ const en = {
   getOffSoon: 'Get off when you can',
   lastWalk: 'Last part of the trip',
   withoutGps: 'Without GPS. The app follows the timetable.',
-  offPathWhy:
-    'The bus left the path of the trip. It can be a detour or another line.',
+  offPath: 'The bus left the path',
+  offPathWhy: 'It can be a detour or another line.',
   nextStopIs: (stop: string) => `Next stop: ${stop}`,
   stillAway: (distance: string) => `${distance} away`,
   thenTake: (line: string, stop: string, time: string) =>
@@ -403,8 +403,8 @@ const pt: Messages = {
   getOffSoon: 'Desça quando puder',
   lastWalk: 'Última parte da viagem',
   withoutGps: 'Sem GPS. O app segue o horário.',
-  offPathWhy:
-    'O ônibus saiu do caminho da viagem. Pode ser um desvio ou outra linha.',
+  offPath: 'O ônibus saiu do caminho',
+  offPathWhy: 'Pode ser um desvio ou outra linha.',
   nextStopIs: stop => `Próximo ponto: ${stop}`,
   stillAway: distance => `Faltam ${distance}`,
   thenTake: (line, stop, time) =>

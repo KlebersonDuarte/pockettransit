@@ -227,7 +227,7 @@ it('says that without GPS it follows the timetable', async () => {
 });
 
 it.each([
-  [{ isOffPath: true }, /left the path/],
+  [{ isOffPath: true }, 'The bus left the path'],
   [{ hasPassed: true }, 'You passed your stop'],
 ])('offers another way after %j', async (change, text) => {
   await openRunning('riding', change);
@@ -238,6 +238,14 @@ it.each([
   expect(core.endTrip).toHaveBeenCalledTimes(1);
   expect(navigation.get().to?.name).toBe(STATION.name);
   expect(guide.get()).toBeNull();
+});
+
+it('does not count stops or promise an arrival after leaving the path', async () => {
+  await openRunning('riding', { isOffPath: true });
+  expect(screen.queryByText(/stops? left/)).toBeNull();
+  expect(screen.queryByText(/^Next stop/)).toBeNull();
+  expect(screen.queryByText(/^Expected arrival/)).toBeNull();
+  expect(screen.getByText(/^Get off at/)).toBeOnTheScreen();
 });
 
 it('ends only after a confirmation', async () => {

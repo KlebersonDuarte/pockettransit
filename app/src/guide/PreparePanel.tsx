@@ -49,6 +49,7 @@ export function PreparePanel({ course }: { course: Course | null }) {
   const { messages } = useText();
   const [issues, setIssues] = useState<Issue[] | null>(null);
   const isBusy = useRef(false);
+  const hasIssues = issues !== null && issues.length > 0;
   const isBlocked = issues?.includes('noLocation') ?? false;
 
   useEffect(() => {
@@ -103,14 +104,18 @@ export function PreparePanel({ course }: { course: Course | null }) {
       footer={
         <StopButton
           label={
-            issues?.length && !isBlocked ? messages.beginAnyway : messages.begin
+            hasIssues && !isBlocked ? messages.beginAnyway : messages.begin
           }
           onPress={start}
         />
       }
     >
-      <Need icon="here" text={messages.prepareLocation} order={0} />
-      <Need icon="bell" text={messages.prepareNotifications} order={1} />
+      {!hasIssues && (
+        <>
+          <Need icon="here" text={messages.prepareLocation} order={0} />
+          <Need icon="bell" text={messages.prepareNotifications} order={1} />
+        </>
+      )}
       <Need icon="eye" text={messages.prepareAttention} order={2} />
       {issues?.map(issue => (
         <Animated.View
@@ -124,7 +129,7 @@ export function PreparePanel({ course }: { course: Course | null }) {
           </Text>
         </Animated.View>
       ))}
-      {issues && issues.length > 0 && (
+      {hasIssues && (
         <TextButton
           label={messages.openSettings}
           onPress={() => Linking.openSettings()}
