@@ -15,6 +15,8 @@ export type Screen =
   | { name: 'ways' }
   | { name: 'time' }
   | { name: 'trip'; options: TripOption[]; chosen: number; day: string }
+  | { name: 'prepare'; option: TripOption; day: string }
+  | { name: 'guide' }
   | { name: 'stop'; stop: number }
   | { name: 'about' };
 
@@ -68,6 +70,14 @@ export function goBack(): boolean {
 
 export function goToStart() {
   navigation.set({ ...initial, holiday: navigation.get().holiday });
+}
+
+export function openGuide() {
+  navigation.set({
+    ...initial,
+    holiday: navigation.get().holiday,
+    screens: [{ name: 'start' }, { name: 'guide' }],
+  });
 }
 
 /** Keeps the place and moves to what is still missing. */

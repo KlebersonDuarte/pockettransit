@@ -1,6 +1,5 @@
-import type { Point, RideDetails, TripOption } from '../core/answers';
-import type { Spot } from '../state/navigation';
-import { isRide } from '../trip/journeys';
+import type { Point } from '../core/answers';
+import type { CourseRide } from '../guide/course';
 
 export type Position = [number, number];
 
@@ -25,10 +24,9 @@ const SHORT_PART = 0.3;
 const positionOf = ({ lat, lon }: Point): Position => [lon, lat];
 
 export function shapeOf(
-  option: TripOption,
-  rides: RideDetails[],
-  from: Spot,
-  to: Spot,
+  from: Point,
+  rides: CourseRide[],
+  to: Point,
 ): TripShape {
   const shape: TripShape = {
     tubes: [],
@@ -37,28 +35,27 @@ export function shapeOf(
     stops: [],
     plates: [],
   };
-  let ride = 0;
-  for (const step of option.steps) {
-    if (!isRide(step)) {
-      shape.walks.push([
-        positionOf(step.from ?? from),
-        positionOf(step.to ?? to),
-      ]);
-      continue;
-    }
-    const { path, stops } = rides[ride++];
-    const ends = [positionOf(step.from), positionOf(step.to)];
-    const tube = path.length > 1 ? path : ends;
-    shape.tubes.push(tube);
-    shape.joints.push(...ends);
-    shape.stops.push(...stops.slice(1, -1).map(positionOf));
+  let here = positionOf(from);
+  const walkTo = (there: Position) => {
+    if (String(here) !== String(there)) shape.walks.push([here, there]);
+    here = there;
+  };
+  for (const { line, color, stops, path } of rides) {
+    const positions = stops.map(positionOf);
+    const [first, last] = [positions[0], positions[positions.length - 1]];
+    walkTo(first);
+    shape.tubes.push(path);
+    shape.joints.push(first, last);
+    shape.stops.push(...positions.slice(1, -1));
     shape.plates.push({
-      number: step.line.number,
-      color: step.line.color,
-      at: tube[Math.floor(tube.length / 2)],
+      number: line,
+      color,
+      at: path[Math.floor(path.length / 2)],
       isRaised: false,
     });
+    here = last;
   }
+  walkTo(positionOf(to));
   const whole = spanOf([...shape.tubes, ...shape.walks].flat());
   shape.plates.forEach((plate, index) => {
     plate.isRaised = spanOf(shape.tubes[index]) < whole * SHORT_PART;

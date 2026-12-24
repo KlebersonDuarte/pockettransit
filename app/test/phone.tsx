@@ -8,6 +8,7 @@ import type {
   RideDetails,
 } from '../src/core/answers';
 import { favorites } from '../src/favorites/favorites';
+import { guide } from '../src/guide/guideState';
 import NativeTransitCore from '../src/native/NativeTransitCore';
 import { navigation } from '../src/state/navigation';
 import { phoneLanguage } from '../src/text/messages';
@@ -43,6 +44,13 @@ export const offer = { manifest, receivedBytes: 0, isMetered: false };
 export const CENTER = { name: 'Praça Central, 10', lat: -19.9, lon: -43.9 };
 export const STATION = { name: 'Estação Norte', lat: -19.9, lon: -43.88 };
 
+export const READY = {
+  isAllowed: true,
+  isPrecise: true,
+  isLocationOn: true,
+  canAlert: true,
+};
+
 type Question = { ask: string; text?: string };
 /** What Rust answers to each question. An error is thrown. */
 export const answers: Record<string, unknown> = {};
@@ -75,9 +83,13 @@ export function preparePhone() {
   navigation.reset();
   favorites.reset();
   plan.reset();
+  guide.reset();
   core.readNote.mockReturnValue(null);
   core.openCity.mockResolvedValue(open);
   core.offerCity.mockResolvedValue(offer);
+  core.currentTrip.mockResolvedValue(null);
+  core.startTrip.mockResolvedValue(undefined);
+  core.tripReadiness.mockReturnValue(READY);
   core.onDownloadProgress.mockReturnValue({ remove: jest.fn() } as never);
   Object.assign(answers, {
     info: contract('info').answer,

@@ -5,16 +5,16 @@ const FARTHEST_STOP_METERS: f64 = 500.0;
 const IMPOSSIBLE_DETOUR_METERS: f64 = 3_000.0;
 const SIMPLIFY_METERS: f64 = 5.0;
 
-type Flat = (f64, f64);
+pub(crate) type Flat = (f64, f64);
 
 /// Flat plane in meters, precise enough for the size of a city.
-struct Plane {
+pub(crate) struct Plane {
     origin: Coordinate,
     east_scale: f64,
 }
 
 impl Plane {
-    fn around(origin: Coordinate) -> Self {
+    pub(crate) fn around(origin: Coordinate) -> Self {
         let latitude = f64::from(origin.lat_e6) / 1e6;
         Self {
             origin,
@@ -31,7 +31,7 @@ impl Plane {
         }
     }
 
-    fn flat(&self, point: Coordinate) -> Flat {
+    pub(crate) fn flat(&self, point: Coordinate) -> Flat {
         let degrees = |value: i32, origin: i32| (f64::from(value) - f64::from(origin)) / 1e6;
         (
             degrees(point.lon_e6, self.origin.lon_e6) * METERS_PER_DEGREE * self.east_scale,
@@ -40,12 +40,12 @@ impl Plane {
     }
 }
 
-fn distance(from: Flat, to: Flat) -> f64 {
+pub(crate) fn distance(from: Flat, to: Flat) -> f64 {
     (to.0 - from.0).hypot(to.1 - from.1)
 }
 
 /// Nearest place of the segment: how much of it was travelled, from 0 to 1, and the distance.
-fn nearest(point: Flat, start: Flat, end: Flat) -> (f64, f64) {
+pub(crate) fn nearest(point: Flat, start: Flat, end: Flat) -> (f64, f64) {
     let (dx, dy) = (end.0 - start.0, end.1 - start.1);
     let length = dx * dx + dy * dy;
     let part = if length == 0.0 {

@@ -22,13 +22,16 @@ class PhoneLocation(private val context: Context) {
     private val manager = context.getSystemService(LocationManager::class.java)
     private val main = Handler(Looper.getMainLooper())
 
+    val isPrecise get() = isAllowed(ACCESS_FINE_LOCATION)
+    val isAllowed get() = isPrecise || isAllowed(ACCESS_COARSE_LOCATION)
+    val isOn get() = LocationManagerCompat.isLocationEnabled(manager)
+
     private fun isAllowed(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
     fun read(onResult: (Result<Location>) -> Unit) {
-        val isPrecise = isAllowed(ACCESS_FINE_LOCATION)
-        if (!isPrecise && !isAllowed(ACCESS_COARSE_LOCATION)) return onResult(failure("location_denied"))
-        if (!LocationManagerCompat.isLocationEnabled(manager)) return onResult(failure("location_off"))
+        if (!isAllowed) return onResult(failure("location_denied"))
+        if (!isOn) return onResult(failure("location_off"))
         val providers = PROVIDERS.filter {
             (isPrecise || it != LocationManager.GPS_PROVIDER) && it in manager.allProviders && manager.isProviderEnabled(it)
         }

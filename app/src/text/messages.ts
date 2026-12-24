@@ -129,6 +129,57 @@ const en = {
   aboutTime: (time: string) => `about ${time}`,
   leftAlready: 'This bus already left. Choose another time.',
 
+  alertMe: 'Tell me when to get off',
+  replaceTrip: 'Switch to this trip',
+  alertFrom: (time: string) =>
+    `From ${time} on, the app can tell you when to get off.`,
+  prepareTitle: 'Before you put the phone away',
+  prepareLocation: 'Location, only during the trip. It stays on this phone.',
+  prepareNotifications:
+    'Notifications, to vibrate and ring with the screen off.',
+  prepareAttention:
+    'Stay attentive. GPS, timetables and detours can fail, and the alert is only a help.',
+  begin: 'Start the trip',
+  beginAnyway: 'Start anyway',
+  tripIssues: {
+    noLocation:
+      'Without the location, the app cannot know when to tell you. Allow it to start.',
+    approximate:
+      'With the approximate location, the app follows only the timetable. Allow the precise one for a better alert.',
+    locationOff:
+      'The location of the phone is off. The app will follow only the timetable.',
+    noNotifications:
+      'Notifications are off. The phone will vibrate, but without sound or text.',
+  },
+  startingTrip: 'Starting the trip',
+  tripStopped: 'The trip stopped',
+  allowLocation: 'Allow the location to continue.',
+  takeLine: (line: string, place: string) => `Take ${line} towards ${place}`,
+  takeAt: (stop: string, time: string) => `${time}, at ${stop}`,
+  stopsUntil: (count: number) =>
+    count === 1 ? '1 stop left' : `${count} stops left`,
+  getOffAt: (stop: string) => `Get off at ${stop}`,
+  getOffNext: 'Get off at the next stop',
+  stopIsNear: 'Your stop is close',
+  checkOutside: (stop: string) => `${stop}. Without GPS: check outside.`,
+  passedStop: 'You passed your stop',
+  getOffSoon: 'Get off when you can',
+  lastWalk: 'Last part of the trip',
+  withoutGps: 'Without GPS. The app follows the timetable.',
+  offPath: 'The bus left the path',
+  offPathWhy: 'It can be a detour or another line.',
+  nextStopIs: (stop: string) => `Next stop: ${stop}`,
+  stillAway: (distance: string) => `${distance} away`,
+  thenTake: (line: string, stop: string, time: string) =>
+    `Then, at ${time}, take ${line} at ${stop}`,
+  expectedArrival: (time: string) => `Expected arrival: ${time}`,
+  endTrip: 'End trip',
+  confirmEnd: 'End now? The app stops following the trip.',
+  keepTrip: 'Continue',
+  planAgain: 'Find another way from here',
+  arrived: 'You arrived',
+  tripRunning: 'Trip in progress',
+
   stop: 'Bus stop',
   goHere: 'Go to this stop',
   leaveHere: 'Leave from here',
@@ -148,7 +199,7 @@ const en = {
   spaceUsed: (size: string) => `${size} on this phone`,
   privacyTitle: 'Your data',
   privacy:
-    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask, and never leaves this phone. Favorites stay only here, and disappear when you delete them or uninstall the app.',
+    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask or during a trip with alert, and never leaves this phone. The trip in progress is deleted when it ends. Favorites stay only here, and disappear when you delete them or uninstall the app.',
   deleteFavorites: 'Delete favorites',
   confirmDelete: 'Delete everything saved?',
   confirm: 'Delete',
@@ -321,6 +372,55 @@ const pt: Messages = {
   aboutTime: time => `cerca de ${time}`,
   leftAlready: 'Este ônibus já saiu. Escolha outro horário.',
 
+  alertMe: 'Avisar a hora de descer',
+  replaceTrip: 'Trocar para esta viagem',
+  alertFrom: time => `A partir de ${time}, o app pode avisar a hora de descer.`,
+  prepareTitle: 'Antes de guardar o celular',
+  prepareLocation: 'Localização, só durante a viagem. Ela fica neste celular.',
+  prepareNotifications: 'Notificações, para vibrar e tocar com a tela apagada.',
+  prepareAttention:
+    'Continue atento. GPS, horário e desvios podem falhar, e o aviso é só uma ajuda.',
+  begin: 'Começar a viagem',
+  beginAnyway: 'Começar assim mesmo',
+  tripIssues: {
+    noLocation:
+      'Sem a localização, o app não tem como saber a hora de avisar. Permita para começar.',
+    approximate:
+      'Com a localização aproximada, o app segue só o horário. Permita a precisa para um aviso melhor.',
+    locationOff:
+      'A localização do celular está desligada. O app vai seguir só o horário.',
+    noNotifications:
+      'As notificações estão desligadas. O celular vai vibrar, mas sem som nem texto.',
+  },
+  startingTrip: 'Começando a viagem',
+  tripStopped: 'A viagem parou',
+  allowLocation: 'Permita a localização para continuar.',
+  takeLine: (line, place) => `Pegue a ${line} sentido ${place}`,
+  takeAt: (stop, time) => `${time}, em ${stop}`,
+  stopsUntil: count =>
+    count === 1 ? 'Falta 1 ponto' : `Faltam ${count} pontos`,
+  getOffAt: stop => `Desça em ${stop}`,
+  getOffNext: 'Desça no próximo ponto',
+  stopIsNear: 'Seu ponto está chegando',
+  checkOutside: stop => `${stop}. Sem GPS: confira lá fora.`,
+  passedStop: 'Você passou do seu ponto',
+  getOffSoon: 'Desça quando puder',
+  lastWalk: 'Última parte da viagem',
+  withoutGps: 'Sem GPS. O app segue o horário.',
+  offPath: 'O ônibus saiu do caminho',
+  offPathWhy: 'Pode ser um desvio ou outra linha.',
+  nextStopIs: stop => `Próximo ponto: ${stop}`,
+  stillAway: distance => `Faltam ${distance}`,
+  thenTake: (line, stop, time) =>
+    `Depois, às ${time}, pegue a ${line} em ${stop}`,
+  expectedArrival: time => `Chegada prevista: ${time}`,
+  endTrip: 'Encerrar viagem',
+  confirmEnd: 'Encerrar agora? O app para de acompanhar a viagem.',
+  keepTrip: 'Continuar',
+  planAgain: 'Achar outro caminho daqui',
+  arrived: 'Você chegou',
+  tripRunning: 'Viagem em andamento',
+
   stop: 'Ponto de ônibus',
   goHere: 'Ir para este ponto',
   leaveHere: 'Sair daqui',
@@ -340,7 +440,7 @@ const pt: Messages = {
   spaceUsed: size => `${size} neste celular`,
   privacyTitle: 'Seus dados',
   privacy:
-    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede e nunca sai deste celular. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
+    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede ou durante uma viagem com aviso, e nunca sai deste celular. A viagem em andamento é apagada quando termina. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
   deleteFavorites: 'Apagar favoritos',
   confirmDelete: 'Apagar tudo o que foi salvo?',
   confirm: 'Apagar',

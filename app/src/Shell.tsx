@@ -13,6 +13,10 @@ import { checkCity } from './city/cityState';
 import type { RideDetails, TripOption } from './core/answers';
 import type { City } from './core/transitCore';
 import { nearestStop, rideDetails } from './core/transitCore';
+import { courseOf, pointOnPath } from './guide/course';
+import { continueTrip, guide } from './guide/guideState';
+import { GuidePanel } from './guide/GuidePanel';
+import { PreparePanel } from './guide/PreparePanel';
 import type { CityMapRef } from './map/CityMap';
 import { CityMap } from './map/CityMap';
 import type { Scene } from './map/scene';
@@ -62,29 +66,64 @@ export function Shell({ city }: { city: City }) {
     );
     return () => subscription.remove();
   }, []);
+  useEffect(() => {
+    continueTrip();
+  }, []);
 
   const stop = base.name === 'stop' ? base.stop : null;
   const { answer, failure } = useDepartures(stop, now);
-  const option = base.name === 'trip' ? base.options[base.chosen] : null;
+  const planned =
+    base.name === 'trip'
+      ? { option: base.options[base.chosen], day: base.day }
+      : base.name === 'prepare'
+      ? base
+      : null;
+  const option = planned?.option ?? null;
+  const day = planned?.day;
   const rides = useRides(option);
   const { from, to } = state;
+  const { timeZone } = city;
+  const course = useMemo(
+    () =>
+      option && rides && from && to && day
+        ? courseOf({ option, details: rides, from, to, day, timeZone })
+        : null,
+    [option, rides, from, to, day, timeZone],
+  );
+  const running = guide.use();
+  const shownCourse = base.name === 'guide' ? running?.course : course;
+  const shape = useMemo(
+    () =>
+      shownCourse
+        ? shapeOf(
+            shownCourse.origin,
+            shownCourse.rides,
+            shownCourse.destination,
+          )
+        : null,
+    [shownCourse],
+  );
+  const update = base.name === 'guide' ? running?.update : null;
+  const bus = useMemo(
+    () =>
+      shownCourse && update?.stage === 'onBus'
+        ? pointOnPath(shownCourse.rides[update.ride].path, update.ridden)
+        : null,
+    [shownCourse, update?.stage, update?.ride, update?.ridden],
+  );
 
   const stopPoint = answer?.departures.stop;
   const scene = useMemo<Scene>(() => {
     if (stopPoint) return { ...NO_SCENE, focus: stopPoint };
-    if (option && rides && from && to) {
-      return {
-        ...NO_SCENE,
-        from,
-        to,
-        shape: shapeOf(option, rides, from, to),
-      };
+    if (shownCourse) {
+      const { origin, destination } = shownCourse;
+      return { ...NO_SCENE, from: origin, to: destination, shape, bus };
     }
-    if (base.name === 'ways' || base.name === 'trip') {
+    if (['ways', 'trip', 'prepare'].includes(base.name)) {
       return { ...NO_SCENE, from, to };
     }
     return NO_SCENE;
-  }, [stopPoint, option, rides, from, to, base.name]);
+  }, [stopPoint, shownCourse, shape, bus, from, to, base.name]);
 
   const covered = useMemo(
     () => ({
@@ -180,7 +219,10 @@ export function Shell({ city }: { city: City }) {
               { backgroundColor: colors.sheet },
             ]}
           >
-            <Text style={[type.credit, { color: colors.text }]}>
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={[type.credit, { color: colors.text }]}
+            >
               © OpenStreetMap
             </Text>
           </Pressable>
@@ -190,8 +232,17 @@ export function Shell({ city }: { city: City }) {
           )}
           {base.name === 'ways' && <WaysPanel city={city} now={now} />}
           {base.name === 'trip' && from && to && (
-            <TripPanel {...base} from={from} to={to} now={now} rides={rides} />
+            <TripPanel
+              {...base}
+              from={from}
+              to={to}
+              now={now}
+              rides={rides}
+              course={course}
+            />
           )}
+          {base.name === 'prepare' && <PreparePanel course={course} />}
+          {base.name === 'guide' && <GuidePanel now={now} />}
           {base.name === 'stop' && (
             <StopPanel answer={answer} failure={failure} now={now} />
           )}

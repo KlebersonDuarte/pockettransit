@@ -61,6 +61,7 @@ export const type = {
   question: { ...display(780, 112), fontSize: 26, lineHeight: 32 },
   figure: { ...display(800, 100), fontSize: 28, lineHeight: 34 },
   title: { ...display(700), fontSize: 20, lineHeight: 26 },
+  sign: { ...display(800, 88), fontSize: 24, lineHeight: 29 },
   time: { ...display(650, 92), fontSize: 18, lineHeight: 24 },
   plate: { ...display(800, 82), fontSize: 16, lineHeight: 20 },
   wheel: { ...display(700, 100), fontSize: 30, lineHeight: 48 },

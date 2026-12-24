@@ -20,6 +20,8 @@ import type {
 import { secondsBetween } from '../core/clock';
 import { favorites, isFavoriteTrip, toggleTrip } from '../favorites/favorites';
 import { lastingSpot } from '../favorites/lasting';
+import type { Course } from '../guide/course';
+import { StartTrip } from '../guide/StartTrip';
 import type { Spot } from '../state/navigation';
 import { chooseDeparture, go, goBack } from '../state/navigation';
 import {
@@ -52,10 +54,11 @@ type Props = {
   to: Spot;
   now: Moment;
   rides: RideDetails[] | null;
+  course: Course | null;
 };
 
 export function TripPanel(props: Props) {
-  const { options, chosen, day, from, to, now, rides } = props;
+  const { options, chosen, day, from, to, now, rides, course } = props;
   const { colors } = useTheme();
   const { messages } = useText();
   const option = options[chosen];
@@ -86,6 +89,11 @@ export function TripPanel(props: Props) {
           </View>
           <SaveTrip from={from} to={to} />
         </View>
+      }
+      footer={
+        elapsed < option.arrival && (
+          <StartTrip option={option} day={day} now={now} course={course} />
+        )
       }
     >
       {options.length > 1 && (

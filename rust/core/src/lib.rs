@@ -2,6 +2,7 @@ mod geo;
 
 pub mod day;
 pub mod find;
+pub mod guide;
 pub mod package;
 pub mod path;
 pub mod places;

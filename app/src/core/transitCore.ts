@@ -1,4 +1,9 @@
-import type { CityOffer, OpenCity } from '../native/NativeTransitCore';
+import type {
+  CityOffer,
+  OpenCity,
+  RunningTrip,
+  TripReadiness,
+} from '../native/NativeTransitCore';
 import NativeTransitCore from '../native/NativeTransitCore';
 import type {
   Departures,
@@ -11,7 +16,7 @@ import type {
   When,
 } from './answers';
 
-export type { OpenCity };
+export type { OpenCity, TripReadiness };
 
 export type Failure =
   | 'offline'
@@ -121,6 +126,27 @@ export function cancelDownload() {
 
 export async function locate(): Promise<Point & { accuracy: number }> {
   return core().locate();
+}
+
+export function tripReadiness(): TripReadiness {
+  return core().tripReadiness();
+}
+
+export function startTrip(course: string): Promise<void> {
+  return core().startTrip(course);
+}
+
+export function endTrip() {
+  NativeTransitCore?.endTrip();
+}
+
+export async function currentTrip(): Promise<RunningTrip | null> {
+  return core().currentTrip();
+}
+
+/** An empty text means that the person ended the trip. */
+export function onTripUpdate(listener: (update: string) => void) {
+  NativeTransitCore?.onTripUpdate(listener);
 }
 
 export function readNote(name: string): string | null {
