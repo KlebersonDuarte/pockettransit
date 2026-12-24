@@ -11,8 +11,8 @@
     <string name="last_walk">Última parte da viagem</string>
     <string name="by_timetable">Sem GPS, pelo horário. %1$s</string>
     <string name="get_off_title">Hora de descer</string>
-    <string name="get_off_text">Desça no próximo ponto: %1$s</string>
-    <string name="get_off_estimated">Sem GPS. Pelo horário, seu ponto é o próximo: %1$s. Confira lá fora.</string>
+    <string name="get_off_text">Seu ponto está chegando: %1$s</string>
+    <string name="get_off_estimated">Sem GPS. Pelo horário, seu ponto está chegando: %1$s. Confira lá fora.</string>
     <string name="passed_title">Você passou do seu ponto</string>
     <string name="passed_text">Desça quando puder. Seu ponto era %1$s.</string>
     <string name="off_path_title">Fora do caminho da viagem</string>

@@ -117,7 +117,7 @@ export function CityMap(props: Props) {
     };
     if (target || focus) viewBeforeScene ??= lastView;
     if (target) {
-      camera.current?.fitBounds(target, { padding, duration });
+      camera.current?.fitBounds(target, { padding, duration, easing: 'ease' });
     } else if (focus) {
       camera.current?.easeTo({
         center: [focus.lon, focus.lat],

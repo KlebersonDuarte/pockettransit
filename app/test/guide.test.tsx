@@ -177,6 +177,13 @@ it('lights the sign when it is time to get off', async () => {
   expect(screen.getByText('Get off at the next stop')).toBeOnTheScreen();
 });
 
+it('does not say that the next stop is the right one while another comes before', async () => {
+  await openRunning('getOff', { stopsLeft: 1 });
+  expect(screen.getByTestId('lit-sign')).toBeOnTheScreen();
+  expect(screen.getByText('Your stop is close')).toBeOnTheScreen();
+  expect(screen.queryByText('Get off at the next stop')).toBeNull();
+});
+
 it('says that without GPS it follows the timetable', async () => {
   await openRunning('lost');
   expect(screen.getByText(/Without GPS\. The app/)).toBeOnTheScreen();

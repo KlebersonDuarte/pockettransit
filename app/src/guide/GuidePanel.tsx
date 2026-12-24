@@ -122,7 +122,7 @@ function signOf(
     return { title: messages.passedStop, detail: messages.getOffSoon };
   if (mustGetOff) {
     return {
-      title: messages.getOffNext,
+      title: stopsLeft > 0 ? messages.stopIsNear : messages.getOffNext,
       detail: isEstimated ? messages.checkOutside(last) : last,
     };
   }
