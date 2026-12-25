@@ -63,6 +63,16 @@ impl From<Coordinate> for Point {
     }
 }
 
+impl From<Point> for Coordinate {
+    fn from(point: Point) -> Self {
+        let whole = |degrees: f64| (degrees * 1e6).round() as i32;
+        Self {
+            lat_e6: whole(point.lat),
+            lon_e6: whole(point.lon),
+        }
+    }
+}
+
 pub fn walking_estimate(from: Point, to: Point) -> WalkingEstimate {
     WalkingEstimate::of_meters((from.straight_meters_to(to) * STREET_FACTOR).round() as u32)
 }

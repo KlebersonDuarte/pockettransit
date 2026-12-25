@@ -46,8 +46,8 @@ defmodule PocketTransit.Live.Source do
 
   @impl true
   def handle_call({:snapshot, line}, _from, state) do
-    state = forget_old(state)
-    vehicles = for {_, %{line: ^line} = vehicle} <- state.vehicles, do: public(vehicle)
+    recent = forget_old(state).vehicles
+    vehicles = for {_, %{line: ^line} = vehicle} <- recent, do: public(vehicle)
 
     answer = %{
       now: state.clock.(),

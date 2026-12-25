@@ -97,6 +97,14 @@ export type Departures = {
   lines: LineDepartures[];
 };
 
+export type ApproachingBus = {
+  vehicle: string;
+  /** With 1, the stop of the person is the next one. */
+  stopsAway: number;
+  meters: number;
+  isWaiting: boolean;
+};
+
 export type RideDetails = {
   stops: (StopPoint & { seconds: number })[];
   path: [number, number][];

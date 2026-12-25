@@ -7,11 +7,11 @@ use serde::Serialize;
 use transit_core::find::Finder;
 use transit_core::package::PackageError;
 use transit_core::places::Places;
-use transit_core::plan::Planner;
+use transit_core::plan::{LiveBus, Planner};
 use transit_core::timetable::Timetable;
 
 use crate::answers::{
-    DeparturesAnswer, FoundAnswer, InfoAnswer, PlanAnswer, RideAnswer, stops_layer,
+    ComingAnswer, DeparturesAnswer, FoundAnswer, InfoAnswer, PlanAnswer, RideAnswer, stops_layer,
 };
 use crate::questions::Question;
 
@@ -131,6 +131,36 @@ impl City {
                     self.planner
                         .departures(stop, moment.day, moment.second, holiday.into());
                 text(&DeparturesAnswer::new(timetable, stop, lines))
+            }
+            Question::Coming {
+                pattern,
+                board,
+                leave,
+                buses,
+            } => {
+                let live: Vec<LiveBus> = buses
+                    .iter()
+                    .map(|bus| LiveBus {
+                        trip: &bus.trip,
+                        position: bus.at.0.into(),
+                        second_of_day: bus.second,
+                    })
+                    .collect();
+                let coming = self
+                    .planner
+                    .coming(pattern, board, leave, &live)
+                    .ok_or_else(|| wrong("unknown ride"))?;
+                text(
+                    &coming
+                        .into_iter()
+                        .map(|found| ComingAnswer {
+                            vehicle: buses[found.bus].vehicle.clone(),
+                            stops_away: found.stops_away,
+                            meters: found.meters.round() as u32,
+                            is_waiting: found.is_waiting,
+                        })
+                        .collect::<Vec<_>>(),
+                )
             }
             Question::Ride {
                 pattern,

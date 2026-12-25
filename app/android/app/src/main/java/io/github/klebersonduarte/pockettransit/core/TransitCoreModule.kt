@@ -71,6 +71,8 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
 
     override fun cancelDownload() = isCancelled.set(true)
 
+    override fun serverAddress(): String = BuildConfig.CITY_SERVER
+
     override fun ask(question: String, promise: Promise) = answer(questions, promise) {
         (city ?: throw IllegalStateException("no city is open")).ask(question)
     }

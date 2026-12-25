@@ -28,12 +28,28 @@ pub enum Question {
         moment: Moment,
         holiday: Holiday,
     },
+    Coming {
+        pattern: u16,
+        board: u16,
+        leave: u16,
+        buses: Vec<Bus>,
+    },
     Ride {
         pattern: u16,
         trip: u32,
         board: u16,
         leave: u16,
     },
+}
+
+/// Where the city saw a bus, and at what second of the day.
+#[derive(Deserialize)]
+pub struct Bus {
+    pub vehicle: String,
+    pub trip: String,
+    #[serde(flatten)]
+    pub at: Spot,
+    pub second: u32,
 }
 
 #[derive(Clone, Copy)]

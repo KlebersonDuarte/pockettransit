@@ -32,6 +32,7 @@ import {
 import { LinePlate } from '../trip/LinePlate';
 import { Icon } from '../ui/Icon';
 import { useText } from '../ui/useText';
+import { LiveBus } from './LiveBus';
 import { cityMapStyle } from './cityMapStyle';
 import type { Scene } from './scene';
 import type { Bounds, Position } from './shape';
@@ -76,7 +77,7 @@ export function CityMap(props: Props) {
     () => cityMapStyle(city.mapPath, scheme, language),
     [city.mapPath, scheme, language],
   );
-  const { from, to, shape, bus, focus } = scene;
+  const { from, to, shape, bus, live, look, focus } = scene;
   const part = useDrawing(shape);
   const tubes = useMemo(
     () => linesOf(partOf(shape?.tubes ?? [], part)),
@@ -97,13 +98,13 @@ export function CityMap(props: Props) {
   }));
 
   const target = useMemo<Bounds | null>(() => {
-    const ends = [from, to].filter(end => end !== null);
+    const points = look ?? [from, to].filter(end => end !== null);
     const positions = [
-      ...ends.map(({ lon, lat }): Position => [lon, lat]),
-      ...(shape?.tubes.flat() ?? []),
+      ...points.map(({ lon, lat }): Position => [lon, lat]),
+      ...((!look && shape?.tubes.flat()) || []),
     ];
     return positions.length > 1 ? boundsOf(positions) : null;
-  }, [from, to, shape]);
+  }, [from, to, shape, look]);
 
   const { top, right, bottom } = covered;
   const duration = reducedMotion ? 0 : 700;
@@ -298,6 +299,9 @@ export function CityMap(props: Props) {
             <View style={styles.from} />
           </Marker>
         )}
+        {live.map(mark => (
+          <LiveBus key={mark.vehicle} mark={mark} />
+        ))}
         {bus && (
           <Marker id="bus" lngLat={[bus.lon, bus.lat]}>
             <View testID="bus" style={styles.bus}>

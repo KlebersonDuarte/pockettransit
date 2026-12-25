@@ -12,6 +12,7 @@ jest.mock('../src/native/NativeTransitCore', () => ({
     offerCity: jest.fn(),
     downloadCity: jest.fn(),
     cancelDownload: jest.fn(),
+    serverAddress: jest.fn(),
     ask: jest.fn(),
     locate: jest.fn(),
     readNote: jest.fn(),

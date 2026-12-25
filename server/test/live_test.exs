@@ -15,8 +15,12 @@ defmodule PocketTransit.LiveTest do
     world = start_supervised!({Agent, start})
 
     read = fn ->
-      answer = Agent.get_and_update(world, &{&1.answer, %{&1 | readings: &1.readings + 1}})
-      if is_function(answer), do: answer.(), else: answer
+      try do
+        answer = Agent.get_and_update(world, &{&1.answer, %{&1 | readings: &1.readings + 1}})
+        if is_function(answer), do: answer.(), else: answer
+      catch
+        :exit, _ -> :error
+      end
     end
 
     options = [
@@ -145,6 +149,16 @@ defmodule PocketTransit.LiveTest do
     {:ok, _, %{"removed" => ["2"]}, phone} = Phone.hear(phone, "changes")
     {:ok, _, %{"status" => "fresh"}, phone} = Phone.hear(phone, "source_status")
     {:ok, _, %{"status" => "stale"}, _} = Phone.hear(phone, "source_status")
+  end
+
+  test "somebody who arrives does not hide a removal from the others", %{world: world} do
+    publish(world, [bus("1"), bus("2", %{at: now() - 250})])
+    {_, phone} = watch()
+    {:ok, _, %{"vehicles" => [_, _]}, phone} = Phone.hear(phone, "changes")
+
+    Agent.update(world, &%{&1 | answer: fn -> Process.sleep(60) end, clock: now() + 60})
+    {%{"vehicles" => [%{"vehicle" => "1"}]}, _} = watch()
+    {:ok, _, %{"removed" => ["2"]}, _} = Phone.hear(phone, "changes")
   end
 
   test "phones keep receiving after the source process starts again", context do

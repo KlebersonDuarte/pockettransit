@@ -5,6 +5,7 @@ export const LIBRARIES = [
   { name: 'React Native Safe Area Context', license: 'MIT' },
   { name: 'MapLibre Native, MapLibre React Native', license: 'BSD 2, MIT' },
   { name: 'Protomaps Basemaps', license: 'BSD 3' },
+  { name: 'Phoenix', license: 'MIT' },
   { name: 'UniFFI', license: 'MPL 2.0' },
   { name: 'ed25519-dalek', license: 'BSD 3' },
   { name: 'JNA', license: 'Apache 2.0' },

@@ -7,7 +7,10 @@ defmodule PocketTransit.Phone do
 
   def connect(port \\ 4099) do
     {:ok, connection} = HTTP.connect(:http, "127.0.0.1", port, protocols: [:http1])
-    {:ok, connection, reference} = WebSocket.upgrade(:ws, connection, "/live?vsn=2.0.0", [])
+
+    {:ok, connection, reference} =
+      WebSocket.upgrade(:ws, connection, "/live/websocket?vsn=2.0.0", [])
+
     upgrade(connection, reference, [])
   end
 

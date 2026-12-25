@@ -88,6 +88,10 @@ impl Track {
         distance(self.plane.flat(position), self.plane.flat(stop))
     }
 
+    pub fn along_of(&self, stop: usize) -> f64 {
+        self.stops[stop].0
+    }
+
     /// The stop before the last one.
     pub fn previous_stop(&self) -> f64 {
         self.stops[self.stops.len() - 2].0

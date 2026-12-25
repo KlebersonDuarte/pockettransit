@@ -5,7 +5,6 @@ defmodule PocketTransitWeb.Endpoint do
   socket("/live", PocketTransitWeb.LiveSocket,
     longpoll: false,
     websocket: [
-      path: "/",
       check_origin: false,
       serializer: [{PocketTransitWeb.QuietSerializer, "~> 2.0.0"}],
       connect_info: [:peer_data],

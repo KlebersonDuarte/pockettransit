@@ -51,6 +51,36 @@ jobs:
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
 
+  server:
+    name: Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: elixir:1.20.5-otp-29-alpine
+    env:
+      MIX_ENV: test
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - run: apk add --no-cache git
+        working-directory: /
+      - uses: actions/checkout@v7
+      - run: mix local.hex --force && mix local.rebar --force
+      - run: mix deps.get --check-locked
+      - run: mix format --check-formatted
+      - run: mix compile --warnings-as-errors
+      - run: mix test
+      - run: mix deps.audit
+
+  server-image:
+    name: Server image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - run: curl -fsS http://127.0.0.1:4080/health
+
   apk:
     name: APK
     runs-on: ubuntu-24.04

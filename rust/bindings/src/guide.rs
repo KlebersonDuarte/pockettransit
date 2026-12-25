@@ -88,7 +88,7 @@ impl TripGuide {
         lon: f64,
         accuracy: f64,
     ) -> Result<String, CoreError> {
-        let position = coordinate(Point::new(lat, lon).map_err(wrong)?);
+        let position = Point::new(lat, lon).map_err(wrong)?.into();
         let mut guide = self.guide();
         let events = guide.read(Reading {
             second,
@@ -124,7 +124,7 @@ impl Course {
             .collect::<Result<_, _>>()?;
         Ok(GuidedTrip {
             rides,
-            destination: coordinate(self.destination.0),
+            destination: self.destination.0.into(),
             arrival: self.arrival,
         })
     }
@@ -135,25 +135,17 @@ impl CourseRide {
         let path = self
             .path
             .into_iter()
-            .map(|[lon, lat]| Point::new(lat, lon).map(coordinate).map_err(wrong))
+            .map(|[lon, lat]| Point::new(lat, lon).map(Coordinate::from).map_err(wrong))
             .collect::<Result<_, _>>()?;
         let stops = self
             .stops
             .into_iter()
             .map(|stop| GuidedStop {
-                position: coordinate(stop.position.0),
+                position: stop.position.0.into(),
                 second: stop.second,
             })
             .collect();
         Ok(GuidedRide { stops, path })
-    }
-}
-
-fn coordinate(point: Point) -> Coordinate {
-    let whole = |degrees: f64| (degrees * 1e6).round() as i32;
-    Coordinate {
-        lat_e6: whole(point.lat()),
-        lon_e6: whole(point.lon()),
     }
 }
 

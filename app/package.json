@@ -12,6 +12,7 @@
   "dependencies": {
     "@maplibre/maplibre-react-native": "11.5.2",
     "@protomaps/basemaps": "5.7.2",
+    "phoenix": "1.8.19",
     "react": "19.3.0",
     "react-native": "0.89.1",
     "react-native-reanimated": "4.8.1",
@@ -33,6 +34,7 @@
     "@testing-library/react-native": "14.1.1",
     "@types/jest": "^29.5.13",
     "@types/node": "24.19.5",
+    "@types/phoenix": "^1.6.8",
     "@types/react": "^19.2.0",
     "@types/react-test-renderer": "^19.1.0",
     "eslint": "^8.19.0",
