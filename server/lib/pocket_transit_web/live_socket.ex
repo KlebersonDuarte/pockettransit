@@ -3,13 +3,13 @@ defmodule PocketTransitWeb.LiveSocket do
 
   alias PocketTransitWeb.Limits
 
-  @most_connections 10
-
   channel("*", PocketTransitWeb.LineChannel)
 
   @impl true
   def connect(_params, socket, %{peer_data: %{address: address}}) do
-    case Limits.enter({:address, address}, @most_connections) do
+    most = Application.fetch_env!(:pocket_transit, :most_connections)
+
+    case Limits.enter({:address, address}, most) do
       :ok -> {:ok, socket}
       :full -> :error
     end

@@ -8,6 +8,9 @@ config :pocket_transit, PocketTransitWeb.Endpoint,
 
 config :phoenix, :json_library, JSON
 
+# From the same address.
+config :pocket_transit, most_connections: 10
+
 # Addresses and lines of people never go to the log.
 config :phoenix, :logger, false
 
