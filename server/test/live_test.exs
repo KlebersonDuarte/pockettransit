@@ -8,7 +8,7 @@ defmodule PocketTransit.LiveTest do
 
   @topic "line:vila:10"
 
-  setup do
+  setup context do
     wait_for_nobody()
 
     start = fn -> %{clock: now(), answer: {:ok, file([])}, readings: 0} end
@@ -28,7 +28,7 @@ defmodule PocketTransit.LiveTest do
       read: read,
       clock: fn -> Agent.get(world, & &1.clock) end,
       interval: 40,
-      longest_reading: 100
+      longest_reading: context[:longest_reading] || 100
     ]
 
     source = start_supervised!({Live.Source, options})
@@ -138,6 +138,17 @@ defmodule PocketTransit.LiveTest do
 
     publish(world, [bus("1", %{at: now() + 400})], now() + 400)
     {:ok, _, %{"vehicles" => [_]}, phone} = Phone.hear(phone, "changes")
+    {:ok, _, %{"status" => "fresh"}, _} = Phone.hear(phone, "source_status")
+  end
+
+  @tag longest_reading: 10_000
+  test "a file that fills the memory only stops its own reading", %{world: world} do
+    unknown = :binary.copy(<<120, 1>>, 2_500_000)
+    Agent.update(world, &%{&1 | answer: {:ok, file([bus("1")]) <> unknown}})
+    {_, phone} = watch()
+    {:ok, _, %{"status" => "unavailable"}, phone} = Phone.hear(phone, "source_status")
+
+    publish(world, for(id <- 1..10_000, do: bus("#{id}", %{line: "20"})))
     {:ok, _, %{"status" => "fresh"}, _} = Phone.hear(phone, "source_status")
   end
 
