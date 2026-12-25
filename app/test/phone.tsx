@@ -110,7 +110,11 @@ export function preparePhone() {
   guide.reset();
   FakeServer.start();
   core.serverAddress.mockReturnValue('http://127.0.0.1:4080');
-  core.readNote.mockReturnValue(null);
+  const notes = new Map<string, string | null>();
+  core.readNote.mockImplementation(name => notes.get(name) ?? null);
+  core.writeNote.mockImplementation((name, text) => {
+    notes.set(name, text);
+  });
   core.installedCities.mockResolvedValue([installedOf(...VILLAGE, true)]);
   core.listCities.mockResolvedValue([{ city: 'vila', name: 'Vila Fictícia' }]);
   core.openCity.mockResolvedValue(open);

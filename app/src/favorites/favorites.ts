@@ -83,15 +83,22 @@ export function parseFavorites(
 }
 
 export function loadFavorites(city: string) {
+  const note = readNote(NOTE);
   openCity = city;
-  everyCity = parseFavorites(readNote(NOTE), city);
+  everyCity = parseFavorites(note, city);
   favorites.set(everyCity[city] ?? none);
+  // Otherwise the next city would also take the favorites of the first version.
+  if (note && Object.keys(everyCity).length) writeCities();
+}
+
+function writeCities() {
+  writeNote(NOTE, JSON.stringify({ version: VERSION, cities: everyCity }));
 }
 
 function save(next: Favorites) {
   everyCity = { ...everyCity, [openCity]: next };
   favorites.set(next);
-  writeNote(NOTE, JSON.stringify({ version: VERSION, cities: everyCity }));
+  writeCities();
 }
 
 export function deleteFavorites() {

@@ -128,6 +128,27 @@ describe('first city', () => {
   });
 });
 
+it('leaves the favorites of the previous version in their city', async () => {
+  bothInstalled();
+  core.writeNote(
+    'favorites',
+    JSON.stringify({
+      version: 1,
+      places: [STATION],
+      trips: [],
+    }),
+  );
+  await start();
+  expect(screen.getByText('Estação Norte')).toBeOnTheScreen();
+  await openCities();
+  await press('Aldeia Inventada');
+  expect(openName()).toBe('aldeia');
+  expect(screen.queryByText('Estação Norte')).toBeNull();
+  await openCities();
+  await press('Vila Fictícia');
+  expect(screen.getByText('Estação Norte')).toBeOnTheScreen();
+});
+
 it('opens the city chosen last', async () => {
   bothInstalled();
   await start();
