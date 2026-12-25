@@ -5,12 +5,15 @@ import android.net.ConnectivityManager
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
 import io.github.klebersonduarte.pockettransit.BuildConfig
+import io.github.klebersonduarte.pockettransit.city.Cities
 import io.github.klebersonduarte.pockettransit.city.CityFailure
 import io.github.klebersonduarte.pockettransit.city.CityManifest
 import io.github.klebersonduarte.pockettransit.city.CityStore
 import io.github.klebersonduarte.pockettransit.city.HttpCityServer
+import io.github.klebersonduarte.pockettransit.city.ListedCity
 import io.github.klebersonduarte.pockettransit.guide.CurrentTrip
 import io.github.klebersonduarte.pockettransit.guide.TripNotifications
 import io.github.klebersonduarte.pockettransit.guide.TripService
@@ -27,7 +30,7 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
     private val files = Executors.newSingleThreadExecutor()
     private val downloads = Executors.newSingleThreadExecutor()
     private val questions = Executors.newFixedThreadPool(3)
-    private val store = CityStore(context.filesDir, BuildConfig.CITY, ::isTripRunning) { context.filesDir.usableSpace }
+    private val cities = Cities(context.filesDir, ::isTripRunning) { context.filesDir.usableSpace }
     private val server = HttpCityServer(BuildConfig.CITY_SERVER)
     private val isCancelled = AtomicBoolean()
 
@@ -36,15 +39,40 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
 
     init {
         CurrentTrip.listen(tellTrip)
+        files.execute { runCatching { cities.clean() } }
     }
 
-    override fun openCity(promise: Promise) = answer(files, promise) {
-        store.deleteOldVersions()
-        store.installed()?.let(::open)
+    override fun installedCities(promise: Promise) = answer(files, promise) {
+        val chosen = cities.chosen()
+        listOfMaps(cities.installed()) { installed ->
+            putString("manifest", installed.manifest.payload)
+            putDouble("usedBytes", cities.store(installed.manifest.city).usedBytes().toDouble())
+            putBoolean("isChosen", installed.manifest.city == chosen)
+        }
     }
 
-    override fun offerCity(promise: Promise) = answer(downloads, promise) {
-        val manifest = askManifest()
+    override fun listCities(promise: Promise) = answer(questions, promise) {
+        listOfMaps(ListedCity.readList(server.read("", ListedCity.MOST_BYTES))) { listed ->
+            putString("city", listed.city)
+            putString("name", listed.name)
+        }
+    }
+
+    override fun openCity(name: String, promise: Promise) = answer(files, promise) {
+        open(cities.find(name)).also { cities.choose(name) }
+    }
+
+    override fun deleteCity(name: String, promise: Promise) {
+        isCancelled.set(true)
+        answer(downloads, promise) {
+            cities.delete(name)
+            null
+        }
+    }
+
+    override fun offerCity(name: String, promise: Promise) = answer(downloads, promise) {
+        val store = cities.store(name)
+        val manifest = askManifest(name)
         Arguments.createMap().apply {
             putString("manifest", manifest.payload)
             putDouble("receivedBytes", store.receivedBytes(manifest).toDouble())
@@ -53,19 +81,20 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
         }
     }
 
-    override fun downloadCity(promise: Promise) {
+    override fun downloadCity(name: String, promise: Promise) {
         isCancelled.set(false)
         answer(downloads, promise) {
-            val manifest = askManifest()
+            val store = cities.store(name)
+            val manifest = askManifest(name)
             var lastPercent = -1L
-            val installed = store.install(manifest, server, isCancelled::get, { City.open(it.path).close() }) { received ->
+            store.install(manifest, server, isCancelled::get, { City.open(it.path).close() }) { received ->
                 val percent = received * 100 / manifest.bytes
                 if (percent != lastPercent) {
                     lastPercent = percent
                     emitOnDownloadProgress(percent.toDouble())
                 }
             }
-            open(installed)
+            null
         }
     }
 
@@ -146,17 +175,11 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
 
     private fun notes() = context.getSharedPreferences("notes", Context.MODE_PRIVATE)
 
-    private fun askManifest(): CityManifest {
-        val text = server.open("${BuildConfig.CITY}/manifest").use { answer ->
-            val bytes = ByteArray(CityManifest.MOST_LETTERS)
-            var count = 0
-            while (count < bytes.size) {
-                val read = answer.content.read(bytes, count, bytes.size - count)
-                if (read < 0) break
-                count += read
-            }
-            String(bytes, 0, count)
-        }
+    private fun <Item> listOfMaps(items: List<Item>, fill: WritableMap.(Item) -> Unit): WritableArray =
+        Arguments.createArray().apply { items.forEach { pushMap(Arguments.createMap().apply { fill(it) }) } }
+
+    private fun askManifest(name: String): CityManifest {
+        val text = server.read("$name/manifest", CityManifest.MOST_BYTES)
         return try {
             CityManifest.fromPayload(openManifest(text))
         } catch (error: CoreException.Unreadable) {

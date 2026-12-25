@@ -5,7 +5,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 
-/** Cities on the phone. A version only becomes the current one when it is complete. */
+/** One city on the phone. A version only becomes the current one when it is complete. */
 class CityStore(
     private val directory: File,
     private val city: String,
@@ -26,7 +26,8 @@ class CityStore(
         } catch (_: IOException) {
             return null
         }
-        val isComplete = manifest.version == version &&
+        val isComplete = manifest.city == city &&
+            manifest.version == version &&
             manifest.files.all { File(folder, it.name).length() == it.bytes }
         return if (isComplete) Installed(folder, manifest) else null
     }
@@ -81,10 +82,20 @@ class CityStore(
     }
 
     /** The map can still be reading the previous version, so it is only deleted in the next start. */
-    fun deleteOldVersions() {
-        val current = installed()?.manifest?.version ?: return
+    fun clean() {
+        val current = if (pointer.isFile) installed()?.manifest?.version ?: return else null
         versions.listFiles()?.filter { it.isDirectory && it.name != current }?.forEach { it.deleteRecursively() }
     }
+
+    /** Without the pointer, an interrupted deletion ends in the next start. */
+    fun delete() {
+        if (pointer.exists() && !pointer.delete()) throw IOException("the city cannot be deleted")
+        versions.deleteRecursively()
+        downloads.deleteRecursively()
+    }
+
+    fun usedBytes(): Long =
+        sequenceOf(versions, downloads).flatMap { it.walk() }.filter { it.isFile }.sumOf { it.length() }
 
     private fun receivedBytes(manifest: CityManifest, reusable: Map<String, File>): Long {
         val folder = File(downloads, manifest.version)

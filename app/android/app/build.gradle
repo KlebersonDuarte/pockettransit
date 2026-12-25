@@ -23,7 +23,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "0.1.0"
-        buildConfigField "String", "CITY", '"belo-horizonte"'
         buildConfigField "String", "CITY_SERVER", "\"$citiesServer\""
         ndk {
             abiFilters(*reactNativeArchitectures().split(","))

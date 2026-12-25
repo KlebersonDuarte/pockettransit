@@ -10,6 +10,22 @@ interface CityServer {
     /** Opens a file at a position. The answer can start at zero when the server ignores the position. */
     fun open(path: String, from: Long = 0): Answer
 
+    /** A longer text arrives cut. */
+    fun read(path: String, most: Int): String = open(path).use { answer ->
+        val bytes = ByteArray(most)
+        var count = 0
+        while (count < most) {
+            val read = try {
+                answer.content.read(bytes, count, most - count)
+            } catch (error: IOException) {
+                throw CityFailure.Offline(error)
+            }
+            if (read < 0) break
+            count += read
+        }
+        String(bytes, 0, count)
+    }
+
     class Answer(val start: Long, val content: InputStream, private val connection: Closeable = Closeable {}) : Closeable {
         override fun close() {
             content.close()
@@ -20,7 +36,7 @@ interface CityServer {
 
 class HttpCityServer(private val address: String) : CityServer {
     override fun open(path: String, from: Long): CityServer.Answer {
-        val connection = URL("$address/v1/cities/$path").openConnection() as HttpURLConnection
+        val connection = URL("$address/v1/cities/$path".trimEnd('/')).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = CONNECT_MILLIS
             connection.readTimeout = READ_MILLIS

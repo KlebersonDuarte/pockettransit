@@ -151,7 +151,7 @@ class CityStoreTest {
         install(FakeServer(newContents), newer())
         assertEquals("v2", store.installed()?.manifest?.version)
         assertTrue(File(folder.root, "cities/vila/v1").exists())
-        store.deleteOldVersions()
+        store.clean()
         assertFalse(File(folder.root, "cities/vila/v1").exists())
         assertEquals("v2", store.installed()?.manifest?.version)
     }
