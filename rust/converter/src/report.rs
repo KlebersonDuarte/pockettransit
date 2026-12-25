@@ -14,6 +14,10 @@ const DAYS_AHEAD: i32 = 365;
 pub struct TimetableReport {
     pub trips: usize,
     pub trips_cut: usize,
+    /// Trips whose arrival was estimated because the source has no real duration.
+    pub trips_impossible: usize,
+    /// Meters per second of the usual trip.
+    pub usual_speed: f64,
     pub ignored: BTreeMap<Problem, usize>,
     pub calls: usize,
     pub calls_estimated: usize,
@@ -185,6 +189,12 @@ impl fmt::Display for Report {
             formatter,
             "  Trips cut at the limit of the city: {}",
             source.trips_cut
+        )?;
+        writeln!(
+            formatter,
+            "  Trips without a real duration, estimated at {:.1} km/h: {}",
+            source.usual_speed * 3.6,
+            source.trips_impossible,
         )?;
         writeln!(
             formatter,

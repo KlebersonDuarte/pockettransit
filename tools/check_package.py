@@ -4,7 +4,9 @@ import argparse
 import csv
 import datetime
 import io
+import itertools
 import json
+import math
 import pathlib
 import random
 import re
@@ -15,6 +17,7 @@ import zipfile
 import zlib
 
 EPOCH = datetime.date(1970, 1, 1)
+TOP_SPEED = 80 / 3.6
 SHORT_FORMS = {
     "pca": "praca",
     "av": "avenida",
@@ -205,13 +208,41 @@ def source_calls(archive, wanted):
 
 
 def spelled(name):
-    """The words of a name without accents, capital letters, punctuation and short forms."""
+    """A name without accents, capital letters, spaces, punctuation and short forms."""
     letters = unicodedata.normalize("NFD", name.lower())
     letters = "".join(letter for letter in letters if not unicodedata.combining(letter))
-    return [SHORT_FORMS.get(word, word) for word in re.findall(r"[a-z0-9]+", letters)]
+    return "".join(SHORT_FORMS.get(word, word) for word in re.findall(r"[a-z0-9]+", letters))
 
 
-def compare(row, calls, days, package, misplaced):
+def straight_meters(stops, places):
+    total = 0
+    for (lat, lon), (next_lat, next_lon) in itertools.pairwise(places[stop[0]] for stop in stops):
+        east = (next_lon - lon) * math.cos(math.radians(lat))
+        total += 111_195 * math.hypot(next_lat - lat, east)
+    return total
+
+
+def estimate_problems(calls, kept, stops, times, places):
+    """Problems of a trip that has only the first time of the source."""
+    problems = []
+    seconds_in_source = seconds(calls[-1]["arrival_time"]) - seconds(calls[0]["departure_time"])
+    meters, duration = straight_meters(stops, places), times[-1][0] - times[0][0]
+    # The path is longer than the straight lines between the stops.
+    if 2 * meters <= TOP_SPEED * seconds_in_source:
+        problems.append("replaced a possible duration")
+    departure = seconds(kept[0]["departure_time"])
+    if departure is not None and times[0] != (departure, departure, False):
+        problems.append("departure")
+    if not all(estimated for _, _, estimated in times[1:]):
+        problems.append("estimate without a mark")
+    if not 5 <= 3.6 * meters / max(duration, 1) <= 40:
+        problems.append(f"{meters:.0f} m in {duration} s")
+    if any(after[0] < before[1] for before, after in itertools.pairwise(times)):
+        problems.append("time goes back")
+    return problems
+
+
+def compare(row, calls, days, package, misplaced, places):
     line, direction, headsign, stops, times, runs = package
     problems = []
     if (row["route_id"], int(row["direction_id"] or 0)) != (line, direction):
@@ -224,6 +255,13 @@ def compare(row, calls, days, package, misplaced):
     kept = [call for call in calls if call["stop_id"] not in removed]
     if [c["stop_id"] for c in kept] != [s[0] for s in stops]:
         return problems + ["stops"]
+    arrival = seconds(kept[-1]["arrival_time"])
+    if arrival is not None and arrival != times[-1][0]:
+        return problems + estimate_problems(calls, kept, stops, times, places)
+    if len(kept) == len(calls):
+        duration = seconds(kept[-1]["arrival_time"]) - seconds(kept[0]["departure_time"])
+        if straight_meters(stops, places) > TOP_SPEED * duration:
+            problems.append("impossible duration")
     now = 0
     for position, (call, stop, (arrival, departure, estimated)) in enumerate(
         zip(kept, stops, times, strict=True)
@@ -273,11 +311,16 @@ def main():
     chosen = random.Random(arguments.seed).sample(sorted(package), min(arguments.trips, len(package)))
     calls = source_calls(archive, {*chosen, *missing})
     services = source_days(archive)
+    places = {
+        row["stop_id"]: (float(row["stop_lat"]), float(row["stop_lon"]))
+        for row in table(archive, "stops.txt")
+    }
 
     wrong = 0
     for name in chosen:
         row = trips[name]
-        problems = compare(row, calls[name], services[row["service_id"]], package[name], misplaced)
+        days = services[row["service_id"]]
+        problems = compare(row, calls[name], days, package[name], misplaced, places)
         if problems:
             wrong += 1
             print(name, ", ".join(sorted(set(problems))))

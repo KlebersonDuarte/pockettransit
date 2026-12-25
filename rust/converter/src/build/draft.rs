@@ -20,6 +20,9 @@ pub struct Draft {
     pub profile: usize,
 }
 
+/// Shape and sequence of stops.
+type DrawingKey = (Option<usize>, usize);
+
 struct Drawing {
     shape: Option<usize>,
     distances: Vec<f64>,
@@ -50,7 +53,7 @@ pub struct Drafts<'a> {
     feed: &'a Feed,
     pub sequences: Interned<Sequence>,
     pub profiles: Interned<Profile>,
-    drawings: HashMap<(Option<usize>, usize), Drawing>,
+    drawings: HashMap<DrawingKey, Drawing>,
     pub trips: Vec<Draft>,
     pub report: TimetableReport,
 }
@@ -70,11 +73,18 @@ impl<'a> Drafts<'a> {
     }
 
     fn draft_trips(&mut self) {
-        let mut calls = self.feed.calls.as_slice();
-        for (index, trip) in self.feed.trips.iter().enumerate() {
-            let count = calls.partition_point(|call| call.trip as usize <= index);
-            let (own, others) = calls.split_at(count);
-            calls = others;
+        let feed = self.feed;
+        let speeds = calls_by_trip(feed)
+            .zip(&feed.trips)
+            .filter(|((_, calls), trip)| trip.problem.is_none() && calls.len() > 1)
+            .filter_map(|((index, calls), _)| {
+                let key = self.drawing_key(index, calls);
+                times::speed(calls, &self.drawings[&key].distances)
+            })
+            .collect();
+        self.report.usual_speed = times::usual_speed(speeds);
+
+        for ((index, own), trip) in calls_by_trip(feed).zip(&feed.trips) {
             let result = match trip.problem {
                 Some(problem) => Err(problem),
                 None => self.draft_trip(index, own),
@@ -93,21 +103,18 @@ impl<'a> Drafts<'a> {
             1 => return Err(Problem::SingleStop),
             _ => {}
         }
-        let sequence = self.sequences.id(sequence(calls));
-        let key = (self.feed.trips[index].shape, sequence);
-        if !self.drawings.contains_key(&key) {
-            let drawing = self.draw(key.0, calls);
-            self.drawings.insert(key, drawing);
-        }
+        let key = self.drawing_key(index, calls);
         let drawing = &self.drawings[&key];
-        let (departure, profile) = times::profile(calls, &drawing.distances)?;
-        let (departure, profile) = times::without(departure, profile, &drawing.misplaced);
+        let times = times::times(calls, &drawing.distances, self.report.usual_speed)?;
+        let (departure, profile) =
+            times::without(times.departure, times.profile, &drawing.misplaced);
         if profile.len() < 2 {
             return Err(Problem::SingleStop);
         }
 
         let report = &mut self.report;
-        for (call, misplaced) in calls.iter().zip(&drawing.misplaced) {
+        report.trips_impossible += usize::from(times.is_impossible);
+        for (position, (call, misplaced)) in calls.iter().zip(&drawing.misplaced).enumerate() {
             if *misplaced {
                 let line = &self.feed.lines[self.feed.trips[index].line];
                 let stop = &self.feed.stops[call.stop as usize];
@@ -116,8 +123,9 @@ impl<'a> Drafts<'a> {
                 lines.insert(line.short_name.clone());
             } else {
                 report.calls += 1;
-                report.calls_estimated += usize::from(call.arrival.is_none());
-                report.calls_approximate += usize::from(call.arrival.is_some() && call.approximate);
+                let is_estimated = call.arrival.is_none() || times.is_impossible && position > 0;
+                report.calls_estimated += usize::from(is_estimated);
+                report.calls_approximate += usize::from(!is_estimated && call.approximate);
             }
         }
         self.trips.push(Draft {
@@ -128,6 +136,18 @@ impl<'a> Drafts<'a> {
             profile: self.profiles.id(profile),
         });
         Ok(())
+    }
+
+    fn drawing_key(&mut self, index: usize, calls: &[Call]) -> DrawingKey {
+        let key = (
+            self.feed.trips[index].shape,
+            self.sequences.id(sequence(calls)),
+        );
+        if !self.drawings.contains_key(&key) {
+            let drawing = self.draw(key.0, calls);
+            self.drawings.insert(key, drawing);
+        }
+        key
     }
 
     fn draw(&mut self, shape: Option<usize>, calls: &[Call]) -> Drawing {
@@ -165,6 +185,16 @@ impl<'a> Drafts<'a> {
             misplaced,
         }
     }
+}
+
+fn calls_by_trip(feed: &Feed) -> impl Iterator<Item = (usize, &[Call])> {
+    let mut calls = feed.calls.as_slice();
+    (0..feed.trips.len()).map(move |index| {
+        let count = calls.partition_point(|call| call.trip as usize <= index);
+        let (own, others) = calls.split_at(count);
+        calls = others;
+        (index, own)
+    })
 }
 
 fn sequence(calls: &[Call]) -> Sequence {

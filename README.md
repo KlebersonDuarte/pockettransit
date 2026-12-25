@@ -56,6 +56,8 @@ python tools/check_package.py data/bh.zip data/out/belo-horizonte
 
 The manifest of the package is signed with Ed25519. The application refuses a city that is not signed by a key of [`manifest.rs`](rust/bindings/src/manifest.rs), changed on the way, or older than the installed one. The converter prints the public key to add there. The secret never enters Git, the application or the server.
 
+Porto Alegre publishes 12,240 trips that arrive at the minute they leave. Above 80 km/h, the converter keeps only the departure and estimates the other times by distance, at the usual speed of the possible trips of the city. The application marks them as approximate.
+
 Measured in December 2026. The same source always creates identical bytes. The last command compares random trips with the original files and shares no code with the converter.
 
 ## Serve the cities to a phone
