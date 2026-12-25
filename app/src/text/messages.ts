@@ -132,6 +132,10 @@ const en = {
     'Times marked with ~ are approximate, because the city publishes them that way.',
   aboutTime: (time: string) => `about ${time}`,
   leftAlready: 'This bus already left. Choose another time.',
+  wrongClock: (difference: string, isAhead: boolean) =>
+    `The clock of this phone is ${difference} ${
+      isAhead ? 'ahead' : 'behind'
+    }. Correct it, because these times depend on it.`,
   stopsAway: (count: number) =>
     count === 1 ? '1 stop before yours' : `${count} stops before yours`,
   yourStopNext: 'Your stop is the next one',
@@ -393,6 +397,10 @@ const pt: Messages = {
     'Horários com ~ são aproximados, porque a cidade os publica assim.',
   aboutTime: time => `cerca de ${time}`,
   leftAlready: 'Este ônibus já saiu. Escolha outro horário.',
+  wrongClock: (difference, isAhead) =>
+    `O relógio deste celular está ${difference} ${
+      isAhead ? 'adiantado' : 'atrasado'
+    }. Acerte a hora, porque estes horários dependem dela.`,
   stopsAway: count =>
     count === 1 ? '1 ponto antes do seu' : `${count} pontos antes do seu`,
   yourStopNext: 'O próximo ponto é o seu',

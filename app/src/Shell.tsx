@@ -123,7 +123,11 @@ export function Shell({ city }: { city: City }) {
     [shownCourse, update?.stage, update?.ride, update?.ridden],
   );
 
-  const coming = useComing(city, base.name === 'trip' ? planned : null, now);
+  const { coming, clockAhead } = useComing(
+    city,
+    base.name === 'trip' ? planned : null,
+    now,
+  );
   const [look, setLook] = useState<Look | null>(null);
   const isLooking =
     look !== null &&
@@ -262,6 +266,7 @@ export function Shell({ city }: { city: City }) {
               rides={rides}
               course={course}
               coming={coming}
+              clockAhead={clockAhead}
               looked={looked?.vehicle ?? null}
               onLook={(seen, boarding) =>
                 setLook(

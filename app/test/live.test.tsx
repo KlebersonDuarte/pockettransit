@@ -79,7 +79,19 @@ const see = (vehicles = [bus('21302')], now = NOW) =>
 const onMap = () =>
   screen.queryAllByTestId('live-bus', { includeHiddenElements: true });
 
+const fixedSigns = () =>
+  screen.queryAllByTestId('line-sign', { includeHiddenElements: true }).length;
+
 describe('live buses', () => {
+  it('takes the place of the fixed sign of the line on the map', async () => {
+    await openTrip();
+    expect(fixedSigns()).toBeGreaterThan(0);
+    await see();
+    expect(fixedSigns()).toBe(0);
+    await see([]);
+    expect(fixedSigns()).toBeGreaterThan(0);
+  });
+
   it('shows how far the bus is, on the trip and on the map', async () => {
     await openTrip();
     expect(FakeServer.current?.address).toBe(
@@ -116,6 +128,7 @@ describe('live buses', () => {
     await openTrip();
     await see();
     expect(screen.getByText('40 s ago')).toBeOnTheScreen();
+    expect(screen.getByRole('alert')).toHaveTextContent(/5 min ahead/);
     jest.setSystemTime(new Date('2026-06-10T10:20:00Z'));
     await settle(30_000);
     expect(screen.getByText('1 min ago')).toBeOnTheScreen();
@@ -133,6 +146,18 @@ describe('live buses', () => {
     expect(onMap()).toHaveLength(0);
     expect(screen.queryByText(/do not change/)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    ['10:48:30', null],
+    ['10:42:40', /4 min behind/],
+  ])('compares the clock of the phone at %s', async (time, warning) => {
+    jest.setSystemTime(new Date(`2026-06-10T${time}Z`));
+    await openTrip();
+    await see([]);
+    const alert = screen.queryByRole('alert');
+    if (warning) expect(alert).toHaveTextContent(warning);
+    else expect(alert).toBeNull();
   });
 
   it('receives new positions and removals', async () => {

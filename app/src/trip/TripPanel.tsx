@@ -49,6 +49,8 @@ import { useText } from '../ui/useText';
 import { durationOf, isEstimated, isRide, piecesOf } from './journeys';
 import { LinePlate } from './LinePlate';
 
+const WRONG_CLOCK_SECONDS = 120;
+
 type Live = {
   /** For each ride. */
   coming: ComingBus[][];
@@ -57,6 +59,7 @@ type Live = {
 };
 
 type Props = Live & {
+  clockAhead: number;
   options: TripOption[];
   chosen: number;
   day: string;
@@ -69,7 +72,7 @@ type Props = Live & {
 
 export function TripPanel(props: Props) {
   const { options, chosen, day, from, to, now, rides, course } = props;
-  const { coming } = props;
+  const { coming, clockAhead } = props;
   const { colors } = useTheme();
   const { messages } = useText();
   const option = options[chosen];
@@ -127,6 +130,14 @@ export function TripPanel(props: Props) {
       {hasLeft && (
         <Text accessibilityRole="alert" style={[type.strong, ink]}>
           {messages.leftAlready}
+        </Text>
+      )}
+      {Math.abs(clockAhead) > WRONG_CLOCK_SECONDS && (
+        <Text accessibilityRole="alert" style={[type.strong, ink]}>
+          {messages.wrongClock(
+            formatDuration(Math.abs(clockAhead), messages),
+            clockAhead > 0,
+          )}
         </Text>
       )}
       <Steps

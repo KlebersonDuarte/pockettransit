@@ -6,11 +6,17 @@ import { watchLines } from './liveSource';
 
 export type LiveLines = {
   vehicles: Record<string, LiveVehicle[]>;
-  /** What the server clock said, and how long this phone was on by then. */
-  clock: { second: number; millis: number };
+  /**
+   * What the server clock said, how long this phone was on by then, and how many
+   * seconds the clock of the phone was ahead.
+   */
+  clock: { second: number; millis: number; ahead: number };
 };
 
-const NOTHING: LiveLines = { vehicles: {}, clock: { second: 0, millis: 0 } };
+const NOTHING: LiveLines = {
+  vehicles: {},
+  clock: { second: 0, millis: 0, ahead: 0 },
+};
 
 /** The clock of the phone can be wrong, and even change while the screen is open. */
 export function serverSecond({ clock }: LiveLines): number {
@@ -29,7 +35,11 @@ export function merge(
     : (current.vehicles[line] ?? []).filter(bus => !gone.has(bus.vehicle));
   return {
     vehicles: { ...current.vehicles, [line]: [...kept, ...vehicles] },
-    clock: { second: now, millis: performance.now() },
+    clock: {
+      second: now,
+      millis: performance.now(),
+      ahead: Date.now() / 1000 - now,
+    },
   };
 }
 

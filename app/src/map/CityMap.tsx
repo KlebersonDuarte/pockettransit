@@ -78,6 +78,9 @@ export function CityMap(props: Props) {
     [city.mapPath, scheme, language],
   );
   const { from, to, shape, bus, live, look, focus } = scene;
+  const plates = (shape?.plates ?? []).filter(
+    plate => !live.some(mark => mark.line === plate.number),
+  );
   const part = useDrawing(shape);
   const tubes = useMemo(
     () => linesOf(partOf(shape?.tubes ?? [], part)),
@@ -277,7 +280,7 @@ export function CityMap(props: Props) {
             }}
           />
         </GeoJSONSource>
-        {shape?.plates.map((plate, index) => (
+        {plates.map((plate, index) => (
           <Marker
             key={`${index}-${plate.number}-${plate.at}`}
             id={`plate-${index}`}
@@ -285,9 +288,11 @@ export function CityMap(props: Props) {
             anchor={plate.isRaised ? 'bottom' : 'center'}
             offset={plate.isRaised ? [0, -16] : [0, 0]}
           >
-            <LinePlate
-              line={{ number: plate.number, name: '', color: plate.color }}
-            />
+            <View testID="line-sign">
+              <LinePlate
+                line={{ number: plate.number, name: '', color: plate.color }}
+              />
+            </View>
           </Marker>
         ))}
         {from && (

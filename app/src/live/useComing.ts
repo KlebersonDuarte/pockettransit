@@ -40,7 +40,7 @@ export function useComing(
   city: City,
   trip: Trip | null,
   now: Moment,
-): ComingBus[][] {
+): { coming: ComingBus[][]; clockAhead: number } {
   const option = trip?.option;
   const rides = useMemo(() => (option ? ridesOf(option) : []), [option]);
   const second = trip ? secondsBetween({ day: trip.day, second: 0 }, now) : 0;
@@ -71,7 +71,8 @@ export function useComing(
     );
     return () => clearTimeout(timer);
   }, [found]);
-  return found?.rides === rides ? found.buses : NOBODY;
+  const coming = found?.rides === rides ? found.buses : NOBODY;
+  return { coming, clockAhead: live.clock.ahead };
 }
 
 function withoutOld(buses: ComingBus[]): ComingBus[] {
