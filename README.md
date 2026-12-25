@@ -95,6 +95,7 @@ Belo Horizonte publishes where its buses are. The server reads that file every 3
 - The age of a position comes from the clock of the server. After five minutes, the position disappears.
 - When the source or the server stops, the trip stays as it was. Live buses never change the calculated times.
 - There is no database, and no address, line or person in the logs.
+- One address can open 10 connections. `MOST_CONNECTIONS` changes it, for example behind a proxy.
 
 In a comparison with 470 real buses and the original files of the city, an independent calculation agreed about the stops left for 468 of them. In the other 2, the line passes twice through the same street and the two methods chose different passages.
 
@@ -118,11 +119,19 @@ The alert is a help and can fail. The application says it before the first trip.
 (cd server && mix deps.get && mix test)
 ```
 
+The load test starts its own server in Docker, with an invented source of buses, and checks that every phone received the last position of every bus of its lines:
+
+```bash
+node tools/load/load.mjs 500 95
+```
+
 ## Data and licenses
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database License. The map cut was made from the [Protomaps](https://protomaps.com) daily build of 2026-12-22.
 - Timetables: open data of [Belo Horizonte](https://dados.pbh.gov.br) and [Porto Alegre](https://dadosabertos.poa.br), Creative Commons Attribution. They are not stored in this repository. The tests use an invented city.
 - Map style: Protomaps Basemaps, BSD-3-Clause.
 - Fonts: Anybody, Atkinson Hyperlegible Next and Noto Sans, SIL Open Font License. Texts in [`licenses/`](licenses/).
+
+- Libraries: the application shows the full license of everything inside it. `scripts/update-licenses.sh` creates that list from the bundle, the Rust crates and the Gradle libraries of a real build, and fails when a text is missing.
 
 PocketTransit is not an official application of any city or transport company.
