@@ -3,7 +3,7 @@ defmodule PocketTransitWeb.RequestLimit do
 
   import Plug.Conn
 
-  alias PocketTransitWeb.{Problem, RequestCounter}
+  alias PocketTransitWeb.{ClientAddress, Problem, RequestCounter}
 
   @most_requests 120
 
@@ -14,7 +14,9 @@ defmodule PocketTransitWeb.RequestLimit do
   def call(%Plug.Conn{request_path: "/health"} = conn, _), do: conn
 
   def call(conn, _) do
-    if RequestCounter.count(conn.remote_ip) > @most_requests do
+    address = ClientAddress.of(conn.remote_ip, conn.req_headers)
+
+    if RequestCounter.count(address) > @most_requests do
       conn
       |> put_resp_header("retry-after", "60")
       |> Problem.answer(429, "too_many_requests")

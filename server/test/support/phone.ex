@@ -56,6 +56,20 @@ defmodule PocketTransit.Phone do
     %{phone | socket: socket, connection: connection}
   end
 
+  @doc "One text message in many frames, which the client library cannot write."
+  def write_pieces(phone, count, bytes) do
+    socket = HTTP.get_socket(phone.connection)
+
+    for piece <- 1..count do
+      first = if piece == 1, do: 1, else: 0
+      last = if piece == count, do: 0x80, else: 0
+      content = String.duplicate(<<0>>, bytes)
+      :gen_tcp.send(socket, [<<last + first, 0x80 + 126, bytes::16, "aaaa">>, content])
+    end
+
+    phone
+  end
+
   @doc "Waits for the next message of an event and returns its topic and content."
   def hear(phone, event, patience \\ 1_000) do
     case Enum.split_while(phone.messages, fn [_, _, _, name, _] -> name != event end) do
