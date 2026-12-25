@@ -44,11 +44,16 @@ pub fn usual_speed(mut speeds: Vec<f64>) -> f64 {
 }
 
 /// Times of the source, or estimated from the first departure when they are impossible.
-pub fn times(calls: &[Call], distances: &[f64], usual_speed: f64) -> Result<Times, Problem> {
+pub fn times(
+    calls: &[Call],
+    distances: &[f64],
+    straight: &[f64],
+    usual_speed: f64,
+) -> Result<Times, Problem> {
     let (departure, profile) = profile(calls, distances)?;
     let seconds = profile.last().map_or(0, |last| last.arrival);
     if is_possible(total(distances), seconds) {
-        let replaced = impossible_middle(calls, distances);
+        let replaced = impossible_middle(calls, straight);
         return Ok(Times {
             departure,
             profile: if replaced.is_empty() {
@@ -81,10 +86,10 @@ pub fn times(calls: &[Call], distances: &[f64], usual_speed: f64) -> Result<Time
 }
 
 /// Stops between the first and the last that no bus reaches at the time of the source.
-fn impossible_middle(calls: &[Call], distances: &[f64]) -> Vec<usize> {
+fn impossible_middle(calls: &[Call], straight: &[f64]) -> Vec<usize> {
     let reaches = |from: usize, to: usize| match (calls[from].departure, calls[to].arrival) {
         (Some(start), Some(end)) => is_possible(
-            distances[to] - distances[from],
+            straight[to] - straight[from],
             end.saturating_sub(start) + ROUNDING_SECONDS,
         ),
         _ => true,
@@ -254,7 +259,7 @@ mod tests {
         for arrival in [1_000, 1_120] {
             let calls = [at(1_000), at(1_000), NONE, at(arrival)];
             assert_eq!(speed(&calls, &distances), None);
-            let times = times(&calls, &distances, 5.0).unwrap();
+            let times = times(&calls, &distances, &distances, 5.0).unwrap();
             assert!(times.is_impossible);
             assert_eq!(times.departure, 1_000);
             assert_eq!(
@@ -268,7 +273,7 @@ mod tests {
     fn estimates_only_the_times_in_the_middle_that_are_impossible() {
         let distances = [0.0, 960.0, 7_700.0, 9_600.0];
         let frozen = [at(36_000), at(36_000), at(36_000), at(39_600)];
-        let found = times(&frozen, &distances, 5.0).unwrap();
+        let found = times(&frozen, &distances, &distances, 5.0).unwrap();
         assert!(!found.is_impossible);
         assert_eq!(found.replaced, [2]);
         assert_eq!(
@@ -276,9 +281,13 @@ mod tests {
             [(0, false), (0, false), (2_808, true), (3_600, false)]
         );
 
+        let straight = [0.0, 960.0, 1_100.0, 2_900.0];
+        let found = times(&frozen, &distances, &straight, 5.0).unwrap();
+        assert!(found.replaced.is_empty());
+
         let late = [at(0), at(400), at(3_500), at(3_510)];
         let distances = [0.0, 2_000.0, 4_000.0, 9_600.0];
-        let found = times(&late, &distances, 5.0).unwrap();
+        let found = times(&late, &distances, &distances, 5.0).unwrap();
         assert_eq!(found.replaced, [2]);
         assert!(found.profile[2].estimated && !found.profile[1].estimated);
     }
@@ -286,7 +295,8 @@ mod tests {
     #[test]
     fn keeps_times_rounded_to_the_minute() {
         let calls = [at(0), at(0), at(60), at(60), at(120)];
-        let found = times(&calls, &[0.0, 400.0, 800.0, 1_200.0, 1_600.0], 5.0).unwrap();
+        let distances = [0.0, 400.0, 800.0, 1_200.0, 1_600.0];
+        let found = times(&calls, &distances, &distances, 5.0).unwrap();
         assert!(found.replaced.is_empty());
     }
 
@@ -294,7 +304,7 @@ mod tests {
     fn an_impossible_trip_can_also_have_an_approximate_departure() {
         let mut calls = [at(0), at(0)];
         calls[0].approximate = true;
-        let found = times(&calls, &[0.0, 10_000.0], 5.0).unwrap();
+        let found = times(&calls, &[0.0, 10_000.0], &[0.0, 10_000.0], 5.0).unwrap();
         assert!(found.profile[0].estimated);
     }
 
@@ -303,7 +313,7 @@ mod tests {
         let calls = [at(0), NONE, at(450)];
         let distances = [0.0, 5_000.0, 10_000.0];
         assert!(speed(&calls, &distances).is_some());
-        let times = times(&calls, &distances, 5.0).unwrap();
+        let times = times(&calls, &distances, &distances, 5.0).unwrap();
         assert!(!times.is_impossible);
         assert_eq!(
             arrivals(&times.profile),
@@ -313,7 +323,7 @@ mod tests {
 
     #[test]
     fn keeps_a_trip_between_stops_in_the_same_place() {
-        let times = times(&[at(5), at(5)], &[7.0, 7.0], 5.0).unwrap();
+        let times = times(&[at(5), at(5)], &[7.0; 2], &[7.0; 2], 5.0).unwrap();
         assert!(!times.is_impossible);
         assert_eq!(arrivals(&times.profile), [(0, false), (0, false)]);
     }
