@@ -1,0 +1,5 @@
+{
+  "payload": "{\"city\": \"vila\", \"name\": \"Vila Fictícia\", \"version\": \"20260601-0a0b0c0d\", \"formatVersion\": 1, \"createdOn\": \"2026-06-01\", \"area\": {\"south\": -20, \"west\": -44, \"north\": -19.8, \"east\": -43.8}}",
+  "keyId": "village",
+  "signature": "00"
+}
