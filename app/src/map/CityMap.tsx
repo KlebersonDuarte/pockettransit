@@ -188,10 +188,7 @@ export function CityMap(props: Props) {
           ref={camera}
           initialViewState={
             viewIn(cityName, lastView) ?? {
-              center: [
-                (area.west + area.east) / 2,
-                (area.south + area.north) / 2,
-              ],
+              center: city.center,
               zoom: START_ZOOM,
             }
           }

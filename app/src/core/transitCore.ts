@@ -87,6 +87,8 @@ export type CityManifest = {
 export type City = {
   manifest: CityManifest;
   timeZone: string;
+  /** Longitude and latitude where the buses are, to start the map. */
+  center: [number, number];
   mapPath: string;
   stopsPath: string;
 };
@@ -96,10 +98,16 @@ export function totalBytes(manifest: CityManifest): number {
 }
 
 async function describe(open: OpenCity): Promise<City> {
-  const info = await ask<{ timeZone: string }>({ ask: 'info' });
+  const { timeZone, center } = await ask<{
+    timeZone: string;
+    center: [number, number] | null;
+  }>({ ask: 'info' });
+  const manifest: CityManifest = JSON.parse(open.manifest);
+  const { west, east, south, north } = manifest.area;
   return {
-    manifest: JSON.parse(open.manifest),
-    timeZone: info.timeZone,
+    manifest,
+    timeZone,
+    center: center ?? [(west + east) / 2, (south + north) / 2],
     mapPath: open.mapPath,
     stopsPath: open.stopsPath,
   };

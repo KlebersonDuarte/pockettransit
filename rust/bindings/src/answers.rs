@@ -14,6 +14,8 @@ pub struct InfoAnswer<'a> {
     time_zone: &'a str,
     first_day: String,
     last_day: String,
+    /// Where the map starts, as longitude and latitude.
+    center: Option<[f64; 2]>,
 }
 
 #[derive(Serialize)]
@@ -176,6 +178,7 @@ impl<'a> InfoAnswer<'a> {
             time_zone: &info.time_zone,
             first_day: info.first_day.to_string(),
             last_day: info.last_day.to_string(),
+            center: timetable.busiest_place().map(lon_lat),
         }
     }
 }
