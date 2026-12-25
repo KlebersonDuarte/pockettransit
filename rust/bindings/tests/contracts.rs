@@ -9,14 +9,14 @@ use std::path::{Path, PathBuf};
 use std::{env, fs};
 
 use serde_json::{Value, json};
-use support::Village;
+use support::{Village, signing_key};
 use transit_core_ffi::{City, CoreError};
 
 fn open() -> (Village, PathBuf, City) {
     let village = Village::new();
     let package = village.convert().unwrap();
     let folder = village.folder().join("city");
-    package.save(&folder).unwrap();
+    package.save(&folder, &signing_key()).unwrap();
     let version = folder.join(&package.manifest.version);
     let city = City::open(version.to_str().unwrap()).unwrap();
     (village, version, city)

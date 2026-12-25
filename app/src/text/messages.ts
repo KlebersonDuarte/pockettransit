@@ -20,6 +20,10 @@ const en = {
   downloading: (percent: number) => `${percent}% downloaded`,
   pause: 'Pause',
   checking: 'Checking what there is to download',
+  newTimetable: 'New timetable',
+  timetableEnded: 'Your timetable ended. There is a new one.',
+  updateReady: 'Already downloaded. Touch to use it.',
+  updated: 'Timetable updated.',
   downloadPrivacy: 'No account. Your location never leaves this phone.',
 
   whereTo: 'Where to?',
@@ -226,6 +230,9 @@ const en = {
       'The download needs internet, and the server did not answer. What was downloaded is kept.',
     wrong_answer:
       'The server answered something that is not the city. Try again later.',
+    untrusted:
+      'The origin of this city could not be confirmed, so nothing was installed. Look for a newer version of the app.',
+    trip_running: 'The timetable can change after the trip in progress.',
     damaged: 'The city files are damaged. Download them again.',
     newer_version: 'This city needs a newer version of the app.',
     storage_full: 'There is not enough space. Free some and try again.',
@@ -261,6 +268,10 @@ const pt: Messages = {
   downloading: percent => `${percent}% baixado`,
   pause: 'Pausar',
   checking: 'Vendo o que há para baixar',
+  newTimetable: 'Horários novos',
+  timetableEnded: 'Seus horários venceram. Há novos.',
+  updateReady: 'Já baixou. Toque para usar.',
+  updated: 'Horários atualizados.',
   downloadPrivacy: 'Sem conta. Sua localização nunca sai deste celular.',
 
   whereTo: 'Para onde?',
@@ -467,6 +478,9 @@ const pt: Messages = {
       'Para baixar é preciso internet, e o servidor não respondeu. O que já baixou continua guardado.',
     wrong_answer:
       'O servidor respondeu algo que não é a cidade. Tente mais tarde.',
+    untrusted:
+      'Não deu para confirmar a origem desta cidade, então nada foi instalado. Procure uma versão mais nova do app.',
+    trip_running: 'Os horários podem mudar depois da viagem em andamento.',
     damaged: 'Os arquivos da cidade estão com defeito. Baixe de novo.',
     newer_version: 'Esta cidade precisa de uma versão mais nova do app.',
     storage_full: 'Falta espaço. Libere um pouco e tente de novo.',

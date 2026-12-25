@@ -36,11 +36,13 @@ The script compiles the Rust core, generates its Kotlin layer, runs the Android 
 The converter reads a timetable in the [GTFS](https://gtfs.org) format and a [PMTiles](https://docs.protomaps.com/pmtiles/) map with the Protomaps layers. It writes `timetable.ptk`, `places.ptk` and a report with every problem found in the source.
 
 ```bash
-mkdir -p data
+mkdir -p data ~/.pockettransit
+openssl rand -hex 32 > ~/.pockettransit/2026-a.key
 # Save the timetable of the city as data/bh.zip, from the address in cities/belo-horizonte.toml
 pmtiles extract https://build.protomaps.com/20261222.pmtiles data/bh.pmtiles --bbox=-44.07,-20.04,-43.85,-19.77
 (cd rust && cargo run --release -p transit-converter -- \
-  --city ../cities/belo-horizonte.toml --timetable ../data/bh.zip --map ../data/bh.pmtiles --out ../data/out)
+  --city ../cities/belo-horizonte.toml --timetable ../data/bh.zip --map ../data/bh.pmtiles --out ../data/out \
+  --key ~/.pockettransit/2026-a.key)
 python tools/check_package.py data/bh.zip data/out/belo-horizonte
 ```
 
@@ -48,6 +50,8 @@ python tools/check_package.py data/bh.zip data/out/belo-horizonte
 |---|---|---|---|---|
 | Belo Horizonte | 514 MB of stop times | 4.0 MB + 0.4 MB of places | 113,807 | 15 s, 353 MB |
 | Porto Alegre | 42 MB of stop times | 0.5 MB + 0.3 MB of places | 28,896 | 4 s, 78 MB |
+
+The manifest of the package is signed with Ed25519. The application refuses a city that is not signed by a key of [`manifest.rs`](rust/bindings/src/manifest.rs), changed on the way, or older than the installed one. The converter prints the public key to add there. The secret never enters Git, the application or the server.
 
 Measured in December 2026. The same source always creates identical bytes. The last command compares random trips with the original files and shares no code with the converter.
 

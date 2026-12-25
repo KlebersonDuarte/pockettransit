@@ -4,8 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::Parser;
 use transit_converter::config::City;
-use transit_converter::convert;
 use transit_converter::error::Result;
+use transit_converter::{convert, read_key};
 use transit_core::day::Day;
 
 /// Creates the package that a phone uses without internet.
@@ -24,6 +24,9 @@ struct Arguments {
     /// Folder that receives one folder for each city
     #[arg(long)]
     out: PathBuf,
+    /// Secret that signs the package: 64 hexadecimal digits in a file named after the key
+    #[arg(long)]
+    key: PathBuf,
 }
 
 fn main() -> ExitCode {
@@ -40,10 +43,16 @@ fn main() -> ExitCode {
 }
 
 fn run(arguments: &Arguments) -> Result<String> {
+    let key = read_key(&arguments.key)?;
     let city = City::read(&arguments.city)?;
     let package = convert(&city, &arguments.timetable, &arguments.map, today())?;
-    package.save(&arguments.out.join(&city.id))?;
-    Ok(package.report.to_string())
+    package.save(&arguments.out.join(&city.id), &key)?;
+    Ok(format!(
+        "{}\nSigned with {}, whose public key is {}\n",
+        package.report,
+        key.id(),
+        key.public()
+    ))
 }
 
 fn today() -> Day {

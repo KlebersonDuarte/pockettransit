@@ -5,9 +5,10 @@ use std::io::Cursor;
 use std::process::Command;
 
 use serde_json::Value;
-use support::{Village, today};
+use support::{Village, signing_key, today};
 use transit_converter::config::City;
 use transit_converter::gtfs::table::Archive;
+use transit_converter::read_key;
 use transit_core::day::Day;
 use transit_core::places::{PlaceKind, Places};
 use transit_core::timetable::{Pattern, Timetable, Wheelchair};
@@ -438,14 +439,15 @@ fn keeps_the_previous_package_when_it_cannot_save() {
     let package = village.convert().unwrap();
     let city = village.folder().join("out");
     let folder = city.join(&package.manifest.version);
-    package.save(&city).unwrap();
-    package.save(&city).unwrap();
+    let key = signing_key();
+    package.save(&city, &key).unwrap();
+    package.save(&city, &key).unwrap();
     let before = fs::read(folder.join("timetable.ptk")).unwrap();
     assert!(before == package.timetable);
 
     let obstacle = folder.join("places.ptk.partial");
     fs::create_dir(&obstacle).unwrap();
-    assert!(package.save(&city).is_err());
+    assert!(package.save(&city, &key).is_err());
     fs::remove_dir(&obstacle).unwrap();
     assert!(fs::read(folder.join("timetable.ptk")).unwrap() == before);
     assert_eq!(fs::read_dir(&folder).unwrap().count(), 3);
@@ -456,8 +458,13 @@ fn keeps_the_previous_package_when_it_cannot_save() {
 fn announces_the_files_that_a_phone_downloads() {
     let village = Village::new();
     let package = village.convert().unwrap();
-    let envelope: Value = serde_json::from_str(&package.manifest.envelope().unwrap()).unwrap();
-    let payload: Value = serde_json::from_str(envelope["payload"].as_str().unwrap()).unwrap();
+    let key = signing_key();
+    let envelope: Value = serde_json::from_str(&package.manifest.envelope(&key).unwrap()).unwrap();
+    let signed = envelope["payload"].as_str().unwrap();
+    let payload: Value = serde_json::from_str(signed).unwrap();
+
+    assert_eq!(envelope["keyId"], "village");
+    assert_eq!(envelope["signature"], key.sign(signed));
 
     assert_eq!(payload["city"], "vila-ficticia");
     assert_eq!(payload["formatVersion"], 1);
@@ -474,6 +481,20 @@ fn announces_the_files_that_a_phone_downloads() {
     assert_eq!(*version, Village::new().convert().unwrap().manifest.version);
     let changed = Village::new().replace("stops.txt", "Mirante", "Morro");
     assert_ne!(*version, changed.convert().unwrap().manifest.version);
+}
+
+#[test]
+fn reads_the_signing_key_from_a_file() {
+    let village = Village::new();
+    let path = village.folder().join("2026-z.key");
+    assert!(read_key(&path).is_err());
+    fs::write(&path, format!("{}\r\n", "0a".repeat(32))).unwrap();
+    let key = read_key(&path).unwrap();
+    assert_eq!(key.id(), "2026-z");
+    fs::write(&path, "0a".repeat(31)).unwrap();
+    let error = read_key(&path).err().unwrap().to_string();
+    assert!(error.contains("not a signing key"));
+    assert!(!error.contains("0a0a"));
 }
 
 #[test]
@@ -509,6 +530,8 @@ fn the_command_tells_success_and_failure() {
         village = village.replace(file, "20261231", &format!("{}1231", year + 1));
     }
     let (timetable, map) = village.write(&village.zip());
+    let key = village.folder().join("village.key");
+    fs::write(&key, "17".repeat(32)).unwrap();
     let run = |map: &std::path::Path| {
         Command::new(env!("CARGO_BIN_EXE_pockettransit-convert"))
             .args([
@@ -521,6 +544,8 @@ fn the_command_tells_success_and_failure() {
             .arg(map)
             .arg("--out")
             .arg(village.folder())
+            .arg("--key")
+            .arg(&key)
             .output()
             .unwrap()
     };
@@ -532,5 +557,8 @@ fn the_command_tells_success_and_failure() {
     let success = run(&map);
     assert!(success.status.success());
     let report = fs::read(village.folder().join("vila-ficticia/report.txt")).unwrap();
-    assert!(report == success.stdout);
+    assert!(success.stdout.starts_with(&report));
+    let shown = String::from_utf8(success.stdout).unwrap();
+    assert!(shown.contains(&signing_key().public()));
+    assert!(!shown.contains(&"17".repeat(32)));
 }

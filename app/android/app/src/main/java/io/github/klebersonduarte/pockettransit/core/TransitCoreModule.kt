@@ -25,8 +25,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class TransitCoreModule(private val context: ReactApplicationContext) : NativeTransitCoreSpec(context) {
     private val files = Executors.newSingleThreadExecutor()
+    private val downloads = Executors.newSingleThreadExecutor()
     private val questions = Executors.newFixedThreadPool(3)
-    private val store = CityStore(context.filesDir, BuildConfig.CITY) { context.filesDir.usableSpace }
+    private val store = CityStore(context.filesDir, BuildConfig.CITY, ::isTripRunning) { context.filesDir.usableSpace }
     private val server = HttpCityServer(BuildConfig.CITY_SERVER)
     private val isCancelled = AtomicBoolean()
 
@@ -38,24 +39,26 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
     }
 
     override fun openCity(promise: Promise) = answer(files, promise) {
+        store.deleteOldVersions()
         store.installed()?.let(::open)
     }
 
-    override fun offerCity(promise: Promise) = answer(files, promise) {
+    override fun offerCity(promise: Promise) = answer(downloads, promise) {
         val manifest = askManifest()
         Arguments.createMap().apply {
             putString("manifest", manifest.payload)
             putDouble("receivedBytes", store.receivedBytes(manifest).toDouble())
             putBoolean("isMetered", isMobileData())
+            putBoolean("isUpdate", store.isUpdate(manifest))
         }
     }
 
     override fun downloadCity(promise: Promise) {
         isCancelled.set(false)
-        answer(files, promise) {
+        answer(downloads, promise) {
             val manifest = askManifest()
             var lastPercent = -1L
-            val installed = store.install(manifest, server, isCancelled::get) { received ->
+            val installed = store.install(manifest, server, isCancelled::get, { City.open(it.path).close() }) { received ->
                 val percent = received * 100 / manifest.bytes
                 if (percent != lastPercent) {
                     lastPercent = percent
@@ -127,9 +130,12 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
         CurrentTrip.forget(tellTrip)
         isCancelled.set(true)
         files.shutdown()
+        downloads.shutdown()
         questions.shutdown()
         super.invalidate()
     }
+
+    private fun isTripRunning() = CurrentTrip.state != null || TripStore(context.filesDir).read() != null
 
     private fun isMobileData(): Boolean {
         val network = context.getSystemService(ConnectivityManager::class.java)
@@ -149,7 +155,13 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
             }
             String(bytes, 0, count)
         }
-        return CityManifest.fromEnvelope(text)
+        return try {
+            CityManifest.fromPayload(openManifest(text))
+        } catch (error: CoreException.Unreadable) {
+            throw CityFailure.WrongAnswer("the manifest cannot be read", error)
+        } catch (error: CoreException.Unknown) {
+            throw CityFailure.Untrusted(error)
+        }
     }
 
     private fun open(installed: CityStore.Installed): WritableMap {

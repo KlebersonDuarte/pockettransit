@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   BackHandler,
   Linking,
   Pressable,
@@ -10,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AboutScreen } from './about/AboutScreen';
 import { checkCity } from './city/cityState';
+import { checkUpdate } from './city/cityUpdate';
 import type { RideDetails, TripOption } from './core/answers';
 import type { City } from './core/transitCore';
 import { nearestStop, rideDetails } from './core/transitCore';
@@ -68,6 +70,13 @@ export function Shell({ city }: { city: City }) {
   }, []);
   useEffect(() => {
     continueTrip();
+  }, []);
+  useEffect(() => {
+    checkUpdate();
+    const subscription = AppState.addEventListener('change', phone => {
+      if (phone === 'active') checkUpdate();
+    });
+    return () => subscription.remove();
   }, []);
 
   const stop = base.name === 'stop' ? base.stop : null;

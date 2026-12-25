@@ -1,23 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Failure } from '../core/transitCore';
-import { cancelDownload, totalBytes } from '../core/transitCore';
+import { cancelDownload, missingBytes } from '../core/transitCore';
 import { formatSize } from '../text/format';
-import {
-  METAL,
-  RAIL,
-  RAIL_OUTLINE,
-  RAIL_SHINE,
-  type,
-  useTheme,
-} from '../theme/theme';
+import { RAIL, type, useTheme } from '../theme/theme';
+import { FillingRail } from '../ui/FillingRail';
 import { SeatFabric } from '../ui/SeatFabric';
 import { StopButton } from '../ui/StopButton';
 import { TextButton } from '../ui/Touch';
@@ -108,8 +97,8 @@ function Offer({
 }) {
   const { colors } = useTheme();
   const { language, messages } = useText();
-  const { manifest, receivedBytes, isMetered } = state.offer;
-  const size = formatSize(totalBytes(manifest) - receivedBytes, language);
+  const { receivedBytes, isMetered } = state.offer;
+  const size = formatSize(missingBytes(state.offer), language);
   const action = isMetered
     ? messages.downloadMobile
     : receivedBytes
@@ -165,37 +154,6 @@ function Waiting({ text }: { text: string }) {
   );
 }
 
-function FillingRail({ percent }: { percent: number }) {
-  const { colors } = useTheme();
-  const { messages } = useText();
-  const filled = useSharedValue(percent);
-  useEffect(() => {
-    filled.value = withTiming(percent, { duration: 260 });
-  }, [filled, percent]);
-  const filling = useAnimatedStyle(() => ({
-    width: `${Math.max(3, filled.value)}%`,
-  }));
-  return (
-    <View
-      style={styles.group}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: percent }}
-      accessibilityLabel={messages.downloading(percent)}
-    >
-      <Text style={[type.figure, { color: colors.text }]}>
-        {messages.downloading(percent)}
-      </Text>
-      <View style={[styles.wire, { backgroundColor: colors.line }]}>
-        <Animated.View style={[styles.tube, filling]}>
-          <View style={styles.shine} />
-          <View style={styles.joint} />
-        </Animated.View>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   row: { flexDirection: 'row' },
@@ -211,30 +169,4 @@ const styles = StyleSheet.create({
   },
   group: { gap: 10 },
   reason: { borderLeftWidth: 5, borderLeftColor: RAIL, paddingLeft: 12 },
-  wire: { height: 20, borderRadius: 10, marginVertical: 6 },
-  tube: {
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 3,
-    borderColor: RAIL_OUTLINE,
-    backgroundColor: RAIL,
-  },
-  shine: {
-    height: 3,
-    marginTop: 2,
-    marginHorizontal: 8,
-    borderRadius: 2,
-    backgroundColor: RAIL_SHINE,
-  },
-  joint: {
-    position: 'absolute',
-    right: -4,
-    top: -7,
-    width: 14,
-    height: 28,
-    borderRadius: 4,
-    borderWidth: 3,
-    borderColor: RAIL_OUTLINE,
-    backgroundColor: METAL,
-  },
 });

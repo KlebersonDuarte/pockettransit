@@ -26,7 +26,8 @@ class CityStoreTest {
         "map.pmtiles" to ByteArray(90_000) { (it * 3).toByte() },
     )
     private var usable = Long.MAX_VALUE
-    private val store by lazy { CityStore(folder.root, "vila") { usable } }
+    private var isTripRunning = false
+    private val store by lazy { CityStore(folder.root, "vila", { isTripRunning }) { usable } }
 
     private inner class FakeServer(
         private val files: Map<String, ByteArray> = contents,
@@ -57,12 +58,19 @@ class CityStoreTest {
         }
     }
 
-    private fun payload(version: String = "v1", format: Int = 1, change: (JSONObject) -> Unit = {}): String {
+    private fun payload(
+        version: String = "v1",
+        format: Int = 1,
+        createdOn: String = "2026-06-01",
+        contents: Map<String, ByteArray> = this.contents,
+        change: (JSONObject) -> Unit = {},
+    ): String {
         val files = contents.map { (name, bytes) ->
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             JSONObject(mapOf("name" to name, "bytes" to bytes.size, "sha256" to digest))
         }
         val payload = JSONObject(mapOf("city" to "vila", "version" to version, "formatVersion" to format))
+            .put("createdOn", createdOn)
         return payload.put("files", JSONArray(files)).also(change).toString()
     }
 
@@ -72,8 +80,14 @@ class CityStoreTest {
         server: CityServer = FakeServer(),
         manifest: CityManifest = manifest(),
         isCancelled: () -> Boolean = { false },
+        verify: (File) -> Unit = {},
         onProgress: (Long) -> Unit = {},
-    ) = store.install(manifest, server, isCancelled, onProgress)
+    ) = store.install(manifest, server, isCancelled, verify, onProgress)
+
+    private val newContents = contents + ("timetable.ptk" to ByteArray(150_000) { (it * 5).toByte() })
+
+    private fun newer(createdOn: String = "2026-07-01") =
+        CityManifest.fromPayload(payload("v2", createdOn = createdOn, contents = newContents))
 
     @Test
     fun `installs a complete city`() {
@@ -131,12 +145,85 @@ class CityStoreTest {
     @Test
     fun `keeps the current city until the new one is complete`() {
         install()
-        assertThrows(CityFailure.Offline::class.java) { install(FakeServer(stopsAfter = 10), manifest("v2")) }
+        assertThrows(CityFailure.Offline::class.java) { install(FakeServer(newContents, stopsAfter = 10), newer()) }
         assertEquals("v1", store.installed()?.manifest?.version)
 
-        install(manifest = manifest("v2"))
+        install(FakeServer(newContents), newer())
         assertEquals("v2", store.installed()?.manifest?.version)
+        assertTrue(File(folder.root, "cities/vila/v1").exists())
+        store.deleteOldVersions()
         assertFalse(File(folder.root, "cities/vila/v1").exists())
+        assertEquals("v2", store.installed()?.manifest?.version)
+    }
+
+    @Test
+    fun `downloads only the files that changed`() {
+        install()
+        assertFalse(store.isUpdate(CityManifest.fromPayload(payload("v2", createdOn = "2026-07-01"))))
+        assertTrue(store.isUpdate(newer()))
+        assertEquals(newer().bytes - 150_000, store.receivedBytes(newer()))
+
+        val server = FakeServer(newContents)
+        val installed = install(server, newer())
+        assertEquals(listOf("timetable.ptk" to 0L), server.asked)
+        for ((name, bytes) in newContents) assertArrayEquals(bytes, File(installed.folder, name).readBytes())
+        assertFalse(store.isUpdate(newer()))
+    }
+
+    @Test
+    fun `does not reuse a file that got damaged on the phone`() {
+        val map = File(install().folder, "map.pmtiles")
+        map.writeBytes(map.readBytes().also { it[5] = 99 })
+        val server = FakeServer(newContents)
+        install(server, newer())
+        assertEquals(listOf("timetable.ptk", "map.pmtiles"), server.asked.map { it.first })
+        assertArrayEquals(contents["map.pmtiles"], File(store.installed()!!.folder, "map.pmtiles").readBytes())
+    }
+
+    @Test
+    fun `repairs the same version`() {
+        val timetable = File(install().folder, "timetable.ptk")
+        timetable.writeBytes(ByteArray(200_000))
+        assertFalse(store.isUpdate(manifest()))
+        install()
+        assertArrayEquals(contents["timetable.ptk"], timetable.readBytes())
+    }
+
+    @Test
+    fun `refuses a city older than the installed one`() {
+        install(FakeServer(newContents), newer())
+        assertFalse(store.isUpdate(manifest()))
+        assertThrows(CityFailure.Older::class.java) { install() }
+        assertEquals("v2", store.installed()?.manifest?.version)
+        assertTrue(store.isUpdate(CityManifest.fromPayload(payload("v3", createdOn = "2026-07-01"))))
+    }
+
+    @Test
+    fun `never changes the city during a trip`() {
+        isTripRunning = true
+        install()
+        assertThrows(CityFailure.TripRunning::class.java) { install(FakeServer(newContents), newer()) }
+
+        isTripRunning = false
+        assertThrows(CityFailure.TripRunning::class.java) {
+            install(FakeServer(newContents), newer()) { isTripRunning = true }
+        }
+        assertEquals("v1", store.installed()?.manifest?.version)
+
+        isTripRunning = false
+        val server = FakeServer(newContents)
+        install(server, newer())
+        assertEquals(emptyList<Pair<String, Long>>(), server.asked)
+        assertEquals("v2", store.installed()?.manifest?.version)
+    }
+
+    @Test
+    fun `keeps the current city when the new one cannot be opened`() {
+        install()
+        assertThrows(IllegalStateException::class.java) {
+            install(FakeServer(newContents), newer(), verify = { throw IllegalStateException() })
+        }
+        assertEquals("v1", store.installed()?.manifest?.version)
     }
 
     @Test
@@ -180,6 +267,8 @@ class CityStoreTest {
         for (change in listOf<(JSONObject) -> Unit>(
             { it.put("version", "../../other") },
             { it.put("version", "") },
+            { it.put("createdOn", "soon") },
+            { it.remove("createdOn") },
             { it.getJSONArray("files").getJSONObject(0).put("name", "../x") },
             { it.getJSONArray("files").getJSONObject(0).put("bytes", -1) },
             { it.getJSONArray("files").getJSONObject(0).put("sha256", "abc") },
@@ -188,7 +277,7 @@ class CityStoreTest {
         )) {
             assertThrows(CityFailure.WrongAnswer::class.java) { CityManifest.fromPayload(payload(change = change)) }
         }
-        assertThrows(CityFailure.WrongAnswer::class.java) { CityManifest.fromEnvelope("<html>login</html>") }
+        assertThrows(CityFailure.WrongAnswer::class.java) { CityManifest.fromPayload("<html>login</html>") }
         assertThrows(CityFailure.NewerVersion::class.java) { CityManifest.fromPayload(payload(format = 2)) }
         val other = CityManifest.fromPayload(payload { it.put("city", "outra") })
         assertThrows(CityFailure.WrongAnswer::class.java) { install(manifest = other) }

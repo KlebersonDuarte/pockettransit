@@ -6,7 +6,12 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /** Cities on the phone. A version only becomes the current one when it is complete. */
-class CityStore(private val directory: File, private val city: String, private val usableBytes: () -> Long) {
+class CityStore(
+    private val directory: File,
+    private val city: String,
+    private val isTripRunning: () -> Boolean,
+    private val usableBytes: () -> Long,
+) {
     class Installed(val folder: File, val manifest: CityManifest)
 
     private val versions = File(directory, "cities/$city")
@@ -26,29 +31,43 @@ class CityStore(private val directory: File, private val city: String, private v
         return if (isComplete) Installed(folder, manifest) else null
     }
 
-    fun receivedBytes(manifest: CityManifest): Long {
-        val folder = File(downloads, manifest.version)
-        return manifest.files.sumOf { file ->
-            maxOf(File(folder, file.name).length(), partial(folder, file).length()).coerceAtMost(file.bytes)
-        }
+    fun isUpdate(manifest: CityManifest): Boolean {
+        val current = installed()?.manifest ?: return false
+        return manifest.files.toSet() != current.files.toSet() && manifest.createdOn >= current.createdOn
     }
 
-    fun install(manifest: CityManifest, server: CityServer, isCancelled: () -> Boolean, onProgress: (Long) -> Unit): Installed {
+    /** What does not need to be downloaded, including the files that did not change. */
+    fun receivedBytes(manifest: CityManifest): Long = receivedBytes(manifest, reusable(manifest, installed()))
+
+    fun install(
+        manifest: CityManifest,
+        server: CityServer,
+        isCancelled: () -> Boolean,
+        verify: (File) -> Unit,
+        onProgress: (Long) -> Unit,
+    ): Installed {
         if (manifest.city != city) throw CityFailure.WrongAnswer("the manifest is of another city")
+        val current = installed()
+        if (current != null && manifest.createdOn < current.manifest.createdOn) throw CityFailure.Older()
+        if (current != null && isTripRunning()) throw CityFailure.TripRunning()
         val folder = File(downloads, manifest.version)
         downloads.listFiles()?.filter { it.name != manifest.version }?.forEach { it.deleteRecursively() }
         createFolder(folder)
-        val needed = manifest.bytes - receivedBytes(manifest) + SPACE_MARGIN
+        val reusable = reusable(manifest, current)
+        val needed = manifest.bytes - receivedBytes(manifest, emptyMap()) + SPACE_MARGIN
         if (usableBytes() < needed) throw CityFailure.StorageFull(needed)
 
         var finished = 0L
-        onProgress(receivedBytes(manifest))
+        onProgress(receivedBytes(manifest, reusable))
         for (file in manifest.files) {
+            reusable[file.name]?.let { copy(it, folder, file) }
             download(manifest, file, folder, server, isCancelled) { onProgress(finished + it) }
             finished += file.bytes
             onProgress(finished)
         }
         write(File(folder, MANIFEST), manifest.payload)
+        verify(folder)
+        if (current != null && isTripRunning()) throw CityFailure.TripRunning()
         return activate(folder, manifest)
     }
 
@@ -58,8 +77,33 @@ class CityStore(private val directory: File, private val city: String, private v
         target.deleteRecursively()
         if (!folder.renameTo(target)) throw IOException("the city cannot be moved")
         write(pointer, manifest.version)
-        versions.listFiles()?.filter { it.isDirectory && it.name != manifest.version }?.forEach { it.deleteRecursively() }
         return Installed(target, manifest)
+    }
+
+    /** The map can still be reading the previous version, so it is only deleted in the next start. */
+    fun deleteOldVersions() {
+        val current = installed()?.manifest?.version ?: return
+        versions.listFiles()?.filter { it.isDirectory && it.name != current }?.forEach { it.deleteRecursively() }
+    }
+
+    private fun receivedBytes(manifest: CityManifest, reusable: Map<String, File>): Long {
+        val folder = File(downloads, manifest.version)
+        return manifest.files.sumOf { file ->
+            if (file.name in reusable) return@sumOf file.bytes
+            maxOf(File(folder, file.name).length(), partial(folder, file).length()).coerceAtMost(file.bytes)
+        }
+    }
+
+    private fun reusable(manifest: CityManifest, current: Installed?): Map<String, File> {
+        if (current == null) return emptyMap()
+        return manifest.files
+            .filter { it in current.manifest.files }
+            .associate { it.name to File(current.folder, it.name) }
+            .filter { (name, source) -> sha256(source) == manifest.files.first { it.name == name }.sha256 }
+    }
+
+    private fun copy(source: File, folder: File, file: CityManifest.CityFile) {
+        if (File(folder, file.name).length() != file.bytes) source.copyTo(partial(folder, file), overwrite = true)
     }
 
     private fun download(
