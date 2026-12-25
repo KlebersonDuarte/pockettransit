@@ -30,6 +30,8 @@ export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358
 ./scripts/build-apk.sh
 ```
 
+With only Docker, on any system, `./scripts/build-apk-in-docker.sh` does the same with the committed code and writes `data/apk/app-release.apk`. The first time downloads about 3 GB.
+
 The script compiles the Rust core, generates its Kotlin layer, runs the Android unit tests, creates the release APK and checks it. The release APK is signed with the public debug key, so it is only for tests.
 
 ## Create a city package
