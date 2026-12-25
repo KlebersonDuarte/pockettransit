@@ -125,7 +125,7 @@ class CitiesTest {
             |{"city":"vila","name":"Outra"},{"city":"sem-nome","name":" "}]""".trimMargin()
         assertEquals(listOf(ListedCity("vila", "Vila")), ListedCity.readList(text))
         assertEquals(80, ListedCity.readList("""[{"city":"a","name":"${"n".repeat(500)}"}]""").single().name.length)
-        for (wrong in listOf("", "{}", "<html>", "[1]", """[{"city":"vila"}]""", """[{"city":"vi""")) {
+        for (wrong in listOf("", "{}", "<html>", "[1]", """[{"city":"vila"}]""", """[{"city":"vi""", "[".repeat(ListedCity.MOST_BYTES))) {
             assertThrows(CityFailure.WrongAnswer::class.java) { ListedCity.readList(wrong) }
         }
     }
