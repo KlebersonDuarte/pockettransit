@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 import App from '../App';
 import { cityState } from '../src/city/cityState';
+import { cityUpdate, forgetLastCheck } from '../src/city/cityUpdate';
 import type {
   Departures,
   FoundPlace,
@@ -39,7 +40,12 @@ const manifest = JSON.stringify({
   files: [{ name: 'map.pmtiles', bytes: 10 * 1024 * 1024 }],
 });
 export const open = { manifest, mapPath: '/map', stopsPath: '/stops' };
-export const offer = { manifest, receivedBytes: 0, isMetered: false };
+export const offer = {
+  manifest,
+  receivedBytes: 0,
+  isMetered: false,
+  isUpdate: false,
+};
 
 export const CENTER = { name: 'Praça Central, 10', lat: -19.9, lon: -43.9 };
 export const STATION = { name: 'Estação Norte', lat: -19.9, lon: -43.88 };
@@ -80,6 +86,8 @@ export function preparePhone() {
   jest.useFakeTimers({ now: new Date('2026-06-10T10:46:40Z') });
   jest.mocked(phoneLanguage).mockReturnValue('en');
   cityState.reset();
+  cityUpdate.reset();
+  forgetLastCheck();
   navigation.reset();
   favorites.reset();
   plan.reset();

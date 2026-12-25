@@ -1,4 +1,4 @@
-import type { City, CityManifest, Failure } from '../core/transitCore';
+import type { City, Failure, Offer } from '../core/transitCore';
 import {
   downloadCity,
   failureOf,
@@ -6,12 +6,6 @@ import {
   openCity,
 } from '../core/transitCore';
 import { createStore } from '../state/store';
-
-export type Offer = {
-  manifest: CityManifest;
-  receivedBytes: number;
-  isMetered: boolean;
-};
 
 export type CityState =
   | { status: 'opening' }

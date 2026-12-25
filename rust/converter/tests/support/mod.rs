@@ -9,11 +9,16 @@ use transit_converter::config::City;
 use transit_converter::error::Result;
 use transit_converter::{Package, convert};
 use transit_core::day::Day;
+use transit_core::signature::SecretKey;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 pub fn today() -> Day {
     Day::from_ymd(2026, 6, 1).unwrap()
+}
+
+pub fn signing_key() -> SecretKey {
+    SecretKey::new("village", &"17".repeat(32)).unwrap()
 }
 
 /// A small invented city whose files can be changed by each test.

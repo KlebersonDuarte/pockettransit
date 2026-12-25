@@ -8,6 +8,12 @@ sealed class CityFailure(val code: String, message: String, cause: Throwable? = 
 
     class WrongAnswer(reason: String, cause: Throwable? = null) : CityFailure("wrong_answer", reason, cause)
 
+    class Untrusted(cause: Throwable) : CityFailure("untrusted", "nobody known signed the city", cause)
+
+    class Older : CityFailure("wrong_answer", "the city is older than the installed one")
+
+    class TripRunning : CityFailure("trip_running", "the city cannot change during a trip")
+
     class Damaged : CityFailure("damaged", "the file is different from what was announced")
 
     class NewerVersion : CityFailure("newer_version", "the city needs a newer version of the application")

@@ -11,6 +11,8 @@ export type CityOffer = {
   manifest: string;
   receivedBytes: number;
   isMetered: boolean;
+  /** Newer than the installed city. */
+  isUpdate: boolean;
 };
 
 export type PhoneLocation = { lat: number; lon: number; accuracy: number };

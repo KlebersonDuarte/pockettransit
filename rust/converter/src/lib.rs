@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use transit_core::day::Day;
 use transit_core::places::Places;
+use transit_core::signature::SecretKey;
 use transit_core::timetable::Timetable;
 
 use config::City;
@@ -88,9 +89,18 @@ pub fn convert(city: &City, timetable: &Path, map: &Path, today: Day) -> Result<
     })
 }
 
+/// The name of the file is the name of the key.
+pub fn read_key(path: &Path) -> Result<SecretKey> {
+    let secret = fs::read_to_string(path)
+        .map_err(|error| ConvertError::unreadable(path.display(), error))?;
+    path.file_stem()
+        .and_then(|name| SecretKey::new(name.to_str()?, secret.trim()))
+        .ok_or_else(|| ConvertError::unreadable(path.display(), "this is not a signing key"))
+}
+
 impl Package {
     /// Writes a folder for the version, and only then the manifest that announces it.
-    pub fn save(&self, folder: &Path) -> Result<()> {
+    pub fn save(&self, folder: &Path, key: &SecretKey) -> Result<()> {
         let version = folder.join(&self.manifest.version);
         save_files(
             &version,
@@ -101,7 +111,7 @@ impl Package {
             ],
         )?;
         let report = self.report.to_string();
-        let manifest = self.manifest.envelope()?;
+        let manifest = self.manifest.envelope(key)?;
         save_files(
             folder,
             &[

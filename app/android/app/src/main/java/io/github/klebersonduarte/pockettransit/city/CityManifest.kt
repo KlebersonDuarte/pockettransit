@@ -8,6 +8,7 @@ class CityManifest private constructor(
     val payload: String,
     val city: String,
     val version: String,
+    val createdOn: String,
     val files: List<CityFile>,
 ) {
     data class CityFile(val name: String, val bytes: Long, val sha256: String)
@@ -19,12 +20,11 @@ class CityManifest private constructor(
         private const val FORMAT_VERSION = 1
         private const val MOST_FILE_BYTES = 200L * 1024 * 1024
         private val VERSION = Regex("[0-9a-z-]{1,40}")
+        private val DAY = Regex("\\d{4}-\\d{2}-\\d{2}")
         private val SHA256 = Regex("[0-9a-f]{64}")
         val FILE_NAMES = setOf("timetable.ptk", "places.ptk", "map.pmtiles")
 
-        fun fromEnvelope(text: String): CityManifest = parse { fromPayload(JSONObject(text).getString("payload")) }
-
-        fun fromPayload(text: String): CityManifest = parse {
+        fun fromPayload(text: String): CityManifest = try {
             val payload = JSONObject(text)
             if (payload.getInt("formatVersion") > FORMAT_VERSION) throw CityFailure.NewerVersion()
             val files = payload.getJSONArray("files").let { all ->
@@ -34,19 +34,16 @@ class CityManifest private constructor(
                 }
             }
             val version = payload.getString("version")
+            val createdOn = payload.getString("createdOn")
             val isValid = VERSION.matches(version) &&
+                DAY.matches(createdOn) &&
                 files.size == FILE_NAMES.size &&
                 files.map { it.name }.toSet() == FILE_NAMES &&
                 files.all { it.bytes in 1..MOST_FILE_BYTES && SHA256.matches(it.sha256) }
             if (!isValid) throw CityFailure.WrongAnswer("wrong manifest")
-            CityManifest(text, payload.getString("city"), version, files)
+            CityManifest(text, payload.getString("city"), version, createdOn, files)
+        } catch (error: JSONException) {
+            throw CityFailure.WrongAnswer("the manifest cannot be read", error)
         }
-
-        private fun parse(read: () -> CityManifest): CityManifest =
-            try {
-                read()
-            } catch (error: JSONException) {
-                throw CityFailure.WrongAnswer("the manifest cannot be read", error)
-            }
     }
 }

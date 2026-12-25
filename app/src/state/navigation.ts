@@ -95,6 +95,16 @@ export function chooseSpot(field: 'from' | 'to', spot: Spot) {
   });
 }
 
+/** Lines, trips and stops have other numbers in another version of the city. */
+export function forgetNumbers() {
+  navigation.set(current => ({
+    ...current,
+    screens: current.screens.filter(
+      ({ name }) => !['trip', 'prepare', 'stop'].includes(name),
+    ),
+  }));
+}
+
 export function planBetween(from: Spot, to: Spot) {
   navigation.set(current => ({
     ...current,

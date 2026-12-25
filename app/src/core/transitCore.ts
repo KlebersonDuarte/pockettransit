@@ -21,9 +21,11 @@ export type { OpenCity, TripReadiness };
 export type Failure =
   | 'offline'
   | 'wrong_answer'
+  | 'untrusted'
   | 'damaged'
   | 'newer_version'
   | 'storage_full'
+  | 'trip_running'
   | 'cancelled'
   | 'core_unavailable'
   | 'location_denied'
@@ -34,9 +36,11 @@ export type Failure =
 const FAILURES: readonly string[] = [
   'offline',
   'wrong_answer',
+  'untrusted',
   'damaged',
   'newer_version',
   'storage_full',
+  'trip_running',
   'cancelled',
   'core_unavailable',
   'location_denied',
@@ -102,9 +106,9 @@ export async function openCity(): Promise<City | null> {
   return open && describe(open);
 }
 
-export async function offerCity(): Promise<
-  Omit<CityOffer, 'manifest'> & { manifest: CityManifest }
-> {
+export type Offer = Omit<CityOffer, 'manifest'> & { manifest: CityManifest };
+
+export async function offerCity(): Promise<Offer> {
   const offer = await core().offerCity();
   return { ...offer, manifest: JSON.parse(offer.manifest) };
 }
@@ -118,6 +122,10 @@ export async function downloadCity(
   } finally {
     subscription.remove();
   }
+}
+
+export function missingBytes({ manifest, receivedBytes }: Offer): number {
+  return totalBytes(manifest) - receivedBytes;
 }
 
 export function cancelDownload() {

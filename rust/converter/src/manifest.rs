@@ -1,7 +1,9 @@
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use transit_core::day::Day;
+use transit_core::hexadecimal;
 use transit_core::package::MAIN_VERSION;
+use transit_core::signature::SecretKey;
 use transit_core::timetable::Info;
 
 use crate::config::{Area, City, Source};
@@ -38,8 +40,11 @@ pub struct PackageFile {
 
 /// The manifest travels as text, so that both sides check exactly the same bytes.
 #[derive(Serialize)]
-struct Envelope {
+#[serde(rename_all = "camelCase")]
+struct Envelope<'a> {
     payload: String,
+    key_id: &'a str,
+    signature: String,
 }
 
 impl PackageFile {
@@ -47,13 +52,9 @@ impl PackageFile {
         Self {
             name,
             bytes: content.len(),
-            sha256: hexadecimal(&Sha256::digest(content)),
+            sha256: hexadecimal::write(&Sha256::digest(content)),
         }
     }
-}
-
-fn hexadecimal(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 impl Manifest {
@@ -62,7 +63,7 @@ impl Manifest {
         for file in &files {
             content.update(&file.sha256);
         }
-        let fingerprint = hexadecimal(&content.finalize()[..4]);
+        let fingerprint = hexadecimal::write(&content.finalize()[..4]);
         let date = today.to_string();
         Self {
             city: city.id.clone(),
@@ -81,8 +82,12 @@ impl Manifest {
         }
     }
 
-    pub fn envelope(&self) -> Result<String> {
+    pub fn envelope(&self, key: &SecretKey) -> Result<String> {
         let payload = serde_json::to_string(self)?;
-        Ok(serde_json::to_string_pretty(&Envelope { payload })?)
+        Ok(serde_json::to_string_pretty(&Envelope {
+            key_id: key.id(),
+            signature: key.sign(&payload),
+            payload,
+        })?)
     }
 }

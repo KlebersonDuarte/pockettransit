@@ -51,6 +51,12 @@ export function isOld(current: Plan, search: Search, now: Moment): boolean {
 
 let latest = 0;
 
+/** The answers of another version of the city are not valid, not even the one on the way. */
+export function forgetPlan() {
+  latest++;
+  plan.set(null);
+}
+
 export async function calculate(search: Search, timeZone: string) {
   const key = keyOf(search);
   const now = cityMoment(timeZone, new Date());

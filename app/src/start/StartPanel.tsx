@@ -7,6 +7,7 @@ import {
   togglePlace,
   toggleTrip,
 } from '../favorites/favorites';
+import { UpdateRow } from '../city/UpdateRow';
 import type { Spot } from '../state/navigation';
 import { guide, isRunning } from '../guide/guideState';
 import { chooseSpot, go, openGuide, planBetween } from '../state/navigation';
@@ -58,13 +59,15 @@ export function StartPanel() {
         </Touch>
       }
     >
-      {isRunning(running) && (
+      {isRunning(running) ? (
         <Row
           icon="bus"
           title={messages.tripRunning}
           detail={messages.tripTo(running!.course.destination.name)}
           onPress={openGuide}
         />
+      ) : (
+        <UpdateRow />
       )}
       <View style={styles.anchors}>
         <Anchor field="home" spot={saved.home} isEditing={editing} />

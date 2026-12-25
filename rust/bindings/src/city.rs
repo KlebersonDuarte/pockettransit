@@ -25,6 +25,8 @@ pub enum CoreError {
     NewerVersion,
     #[error("wrong question: {reason}")]
     WrongQuestion { reason: String },
+    #[error("nobody known signed this city")]
+    Unknown,
 }
 
 impl From<PackageError> for CoreError {
