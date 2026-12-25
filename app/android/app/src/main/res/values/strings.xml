@@ -20,6 +20,8 @@
     <string name="off_path_text">The bus took another way, or it is not the right line. Tap to see.</string>
     <string name="interrupted_title">The trip alert stopped</string>
     <string name="interrupted_text">Tap to continue the trip.</string>
+    <string name="ended_title">The trip alert ended</string>
+    <string name="ended_text">The time of this trip is over. Tap to find another way.</string>
     <string name="end_trip">End trip</string>
     <plurals name="stops_left">
         <item quantity="one">%1$d stop left</item>

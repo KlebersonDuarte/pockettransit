@@ -6,7 +6,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** The trip in progress, private to the application and deleted when it ends. */
-class TripStore(directory: File) {
+class TripStore(directory: File, private val wallMillis: () -> Long = System::currentTimeMillis) {
     class Saved(val course: TripCourse, val clock: JSONObject, val progress: String)
 
     private val folder = File(directory, "trip")
@@ -23,9 +23,16 @@ class TripStore(directory: File) {
     fun keep(clock: TripClock, saved: String) =
         write(progress, JSONObject().put("clock", clock.toJson()).put("progress", saved).toString())
 
+    /** A trip that nobody ended is deleted long after its arrival. */
     fun read(): Saved? = try {
         val content = JSONObject(progress.readText())
-        Saved(TripCourse(course.readText()), content.getJSONObject("clock"), content.getString("progress"))
+        val saved = Saved(TripCourse(course.readText()), content.getJSONObject("clock"), content.getString("progress"))
+        if (wallMillis() > saved.course.arrivalMillis + LONGEST_DELAY_MILLIS) {
+            clear()
+            null
+        } else {
+            saved
+        }
     } catch (_: IOException) {
         null
     } catch (_: JSONException) {
@@ -43,5 +50,9 @@ class TripStore(directory: File) {
             it.fd.sync()
         }
         if (!draft.renameTo(target)) throw IOException("the trip cannot be saved")
+    }
+
+    private companion object {
+        const val LONGEST_DELAY_MILLIS = 6 * 60 * 60 * 1_000L
     }
 }

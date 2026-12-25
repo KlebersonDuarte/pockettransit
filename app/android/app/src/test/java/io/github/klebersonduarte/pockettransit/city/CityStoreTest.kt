@@ -90,6 +90,16 @@ class CityStoreTest {
         CityManifest.fromPayload(payload("v2", createdOn = createdOn, contents = newContents))
 
     @Test
+    fun `the progress of an update never goes back`() {
+        install()
+        val seen = mutableListOf<Long>()
+        install(FakeServer(newContents), newer()) { seen += it }
+        assertEquals(seen.sorted(), seen)
+        assertEquals(contents.getValue("map.pmtiles").size + 300L, seen.first())
+        assertEquals(newer().bytes, seen.last())
+    }
+
+    @Test
     fun `installs a complete city`() {
         val progress = mutableListOf<Long>()
         assertNull(store.installed())

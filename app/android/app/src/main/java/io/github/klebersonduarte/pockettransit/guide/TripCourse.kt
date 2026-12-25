@@ -26,6 +26,8 @@ class TripCourse(val json: String) {
         .parse(content.getString("day"))!!
         .time
 
+    val arrivalMillis: Long = midnightMillis + content.getLong("arrival") * 1_000
+
     init {
         require(rides.isNotEmpty())
     }

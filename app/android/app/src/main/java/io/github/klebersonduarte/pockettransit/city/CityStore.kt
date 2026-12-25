@@ -58,13 +58,16 @@ class CityStore(
         val needed = manifest.bytes - receivedBytes(manifest, emptyMap()) + SPACE_MARGIN
         if (usableBytes() < needed) throw CityFailure.StorageFull(needed)
 
-        var finished = 0L
-        onProgress(receivedBytes(manifest, reusable))
+        val held = manifest.files.associateTo(mutableMapOf()) { it.name to heldBytes(folder, it, reusable) }
+        fun report(file: CityManifest.CityFile, bytes: Long) {
+            held[file.name] = bytes
+            onProgress(held.values.sum())
+        }
+        onProgress(held.values.sum())
         for (file in manifest.files) {
             reusable[file.name]?.let { copy(it, folder, file) }
-            download(manifest, file, folder, server, isCancelled) { onProgress(finished + it) }
-            finished += file.bytes
-            onProgress(finished)
+            download(manifest, file, folder, server, isCancelled) { report(file, it) }
+            report(file, file.bytes)
         }
         write(File(folder, MANIFEST), manifest.payload)
         verify(folder)
@@ -99,11 +102,15 @@ class CityStore(
 
     private fun receivedBytes(manifest: CityManifest, reusable: Map<String, File>): Long {
         val folder = File(downloads, manifest.version)
-        return manifest.files.sumOf { file ->
-            if (file.name in reusable) return@sumOf file.bytes
+        return manifest.files.sumOf { heldBytes(folder, it, reusable) }
+    }
+
+    private fun heldBytes(folder: File, file: CityManifest.CityFile, reusable: Map<String, File>): Long =
+        if (file.name in reusable) {
+            file.bytes
+        } else {
             maxOf(File(folder, file.name).length(), partial(folder, file).length()).coerceAtMost(file.bytes)
         }
-    }
 
     private fun reusable(manifest: CityManifest, current: Installed?): Map<String, File> {
         if (current == null) return emptyMap()
@@ -114,7 +121,11 @@ class CityStore(
     }
 
     private fun copy(source: File, folder: File, file: CityManifest.CityFile) {
-        if (File(folder, file.name).length() != file.bytes) source.copyTo(partial(folder, file), overwrite = true)
+        if (File(folder, file.name).length() == file.bytes) return
+        FileOutputStream(partial(folder, file)).use { output ->
+            source.inputStream().use { it.copyTo(output) }
+            output.fd.sync()
+        }
     }
 
     private fun download(

@@ -28,7 +28,9 @@ class Cities(
         return store(city).installed() ?: throw CityFailure.Damaged()
     }
 
-    fun choose(city: String) = CityStore.write(pointer, city)
+    fun choose(city: String) {
+        if (!pointer.isFile || pointer.readText() != city) CityStore.write(pointer, city)
+    }
 
     fun delete(city: String) {
         if (isTripRunning() && chosen() == city) throw CityFailure.TripRunning()

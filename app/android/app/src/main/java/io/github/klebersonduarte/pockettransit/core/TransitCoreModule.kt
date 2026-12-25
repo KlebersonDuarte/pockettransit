@@ -21,6 +21,7 @@ import io.github.klebersonduarte.pockettransit.guide.TripStore
 import io.github.klebersonduarte.pockettransit.place.PhoneLocation
 import io.github.klebersonduarte.pockettransit.specs.NativeTransitCoreSpec
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -59,7 +60,13 @@ class TransitCoreModule(private val context: ReactApplicationContext) : NativeTr
     }
 
     override fun openCity(name: String, promise: Promise) = answer(files, promise) {
-        open(cities.find(name)).also { cities.choose(name) }
+        open(cities.find(name)).also {
+            try {
+                cities.choose(name)
+            } catch (_: IOException) {
+                return@also
+            }
+        }
     }
 
     override fun deleteCity(name: String, promise: Promise) {

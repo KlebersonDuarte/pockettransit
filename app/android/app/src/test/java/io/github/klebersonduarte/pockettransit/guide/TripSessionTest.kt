@@ -22,7 +22,8 @@ class TripSessionTest {
     private val updates = contract.getJSONArray("updates").let { all ->
         List(all.length()) { all.getJSONObject(it) }.associate { it.getString("at") to it.getJSONObject("update").toString() }
     }
-    private val store by lazy { TripStore(folder.root) }
+    private var wallMillis = course.midnightMillis + 28_800_000
+    private val store by lazy { TripStore(folder.root) { wallMillis } }
     private val clock = TripClock.start(course.midnightMillis, course.midnightMillis + 28_800_000, 5_000, BOOT)
 
     private inner class FakeFollower : Follower {
@@ -126,6 +127,43 @@ class TripSessionTest {
         File(folder.root, "trip").deleteRecursively()
         assertThrows(IOException::class.java) { store.keep(clock, "") }
         assertFalse(session.tick(60_000).isOver)
+    }
+
+    @Test fun aFullPhoneDoesNotStopTheStart() {
+        val file = folder.newFile("full")
+        val session = TripSession.start(course, clock, 5_000, TripStore(file)) { _, _, _ -> follower }
+        assertFalse(session.tick(60_000).isOver)
+    }
+
+    @Test fun aTripThatNobodyEndedIsDeletedTheNextDay() {
+        start()
+        wallMillis = course.arrivalMillis + 5 * 3_600_000
+        assertNotNull(store.read())
+        wallMillis = course.arrivalMillis + 7 * 3_600_000
+        assertNull(store.read())
+        assertFalse(File(folder.root, "trip").exists())
+    }
+
+    @Test fun anUpdateOfTheTripBeforeIsNotShown() {
+        val next = TripCourse(JSONObject(course.json).put("arrival", 40_000).toString())
+        val seen = mutableListOf<String?>()
+        val listener: (String?) -> Unit = { seen += it }
+        CurrentTrip.listen(listener)
+        try {
+            val riding = TripUpdate(updates.getValue("riding"))
+            CurrentTrip.show(course, riding)
+            CurrentTrip.replace(next.json) {}
+            CurrentTrip.show(course, TripUpdate(updates.getValue("over")))
+            assertEquals(listOf<String?>(riding.json), seen)
+            CurrentTrip.show(next, riding)
+            assertEquals(next.json, CurrentTrip.state?.course)
+            assertThrows(IllegalStateException::class.java) { CurrentTrip.replace(course.json) { error("refused") } }
+            CurrentTrip.show(next, riding)
+            assertEquals(3, seen.size)
+        } finally {
+            CurrentTrip.end()
+            CurrentTrip.forget(listener)
+        }
     }
 
     @Test fun refusesATripWithoutRides() {

@@ -2,11 +2,13 @@ package io.github.klebersonduarte.pockettransit.guide
 
 import android.annotation.SuppressLint
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
@@ -74,6 +76,22 @@ class TripNotifications(private val context: Context) {
         manager.cancel(ALERT_ID)
     }
 
+    /** Forgets the trip before, so the first content of the next one is always shown. */
+    fun restart() {
+        dismissAlert()
+        shown = null
+    }
+
+    /** The trip ended by the timetable, and nobody would know that the alert is off. */
+    fun expired() = post(
+        ENDED_ID,
+        base(TRIP)
+            .setContentTitle(context.getString(R.string.ended_title))
+            .setContentText(context.getString(R.string.ended_text))
+            .setAutoCancel(true)
+            .build(),
+    )
+
     /** Android stopped the service and lets only the person start it again. */
     fun interrupted() = post(
         ALERT_ID,
@@ -106,7 +124,15 @@ class TripNotifications(private val context: Context) {
                 .setTimeoutAfter(ALERT_MILLIS)
                 .build(),
         )
-        if (!canAlert(context)) vibrate()
+        if (!canAlert(context) || isSilenced()) vibrate()
+    }
+
+    /** The channel does not vibrate in these modes, and the person still asked for this alert. */
+    private fun isSilenced(): Boolean {
+        val audio = ContextCompat.getSystemService(context, AudioManager::class.java)
+        val filter = ContextCompat.getSystemService(context, NotificationManager::class.java)?.currentInterruptionFilter
+        return audio?.ringerMode == AudioManager.RINGER_MODE_SILENT ||
+            (filter != null && filter > NotificationManager.INTERRUPTION_FILTER_ALL)
     }
 
     @Suppress("DEPRECATION")
@@ -195,6 +221,7 @@ class TripNotifications(private val context: Context) {
     companion object {
         const val TRIP_ID = 1
         private const val ALERT_ID = 2
+        private const val ENDED_ID = 3
         private const val TRIP = "trip"
         private const val ALERT = "get_off"
         private const val RAIL = 0xFFFF7F2A.toInt()

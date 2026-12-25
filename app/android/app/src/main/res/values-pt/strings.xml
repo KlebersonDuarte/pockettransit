@@ -19,6 +19,8 @@
     <string name="off_path_text">O ônibus mudou o trajeto ou não é a linha certa. Toque para ver.</string>
     <string name="interrupted_title">O aviso da viagem parou</string>
     <string name="interrupted_text">Toque para continuar a viagem.</string>
+    <string name="ended_title">O aviso da viagem terminou</string>
+    <string name="ended_text">O horário desta viagem já passou. Toque para achar outro caminho.</string>
     <string name="end_trip">Encerrar viagem</string>
     <plurals name="stops_left">
         <item quantity="one">Falta %1$d ponto</item>

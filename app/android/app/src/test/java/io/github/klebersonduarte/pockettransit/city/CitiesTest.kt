@@ -62,6 +62,15 @@ class CitiesTest {
     }
 
     @Test
+    fun `chooses the same city again without writing`() {
+        install("vila")
+        cities.choose("vila")
+        File(folder.root, "city.part").mkdir()
+        cities.choose("vila")
+        assertEquals("vila", cities.chosen())
+    }
+
+    @Test
     fun `opens another city when the chosen one is gone`() {
         install("aldeia")
         install("vila")
