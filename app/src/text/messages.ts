@@ -241,6 +241,11 @@ const en = {
   cancel: 'Cancel',
   deleted: 'Favorites deleted.',
   licensesTitle: 'Open source',
+  licensesNote:
+    'The code of this app is open, with the Apache 2.0 license, and uses the work of many other people.',
+  openLicenses: 'See the licenses',
+  licenses: 'Licenses',
+  andOthers: (names: string, count: number) => `${names} and ${count} more`,
   openSource: 'Open the source',
 
   kinds: {
@@ -520,6 +525,11 @@ const pt: Messages = {
   cancel: 'Cancelar',
   deleted: 'Favoritos apagados.',
   licensesTitle: 'Código aberto',
+  licensesNote:
+    'O código deste app é aberto, com a licença Apache 2.0, e usa o trabalho de muitas outras pessoas.',
+  openLicenses: 'Ver as licenças',
+  licenses: 'Licenças',
+  andOthers: (names, count) => `${names} e mais ${count}`,
   openSource: 'Abrir a fonte',
 
   kinds: {

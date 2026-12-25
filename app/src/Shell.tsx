@@ -18,6 +18,7 @@ import type { City } from './core/transitCore';
 import { nearestStop, rideDetails } from './core/transitCore';
 import { courseOf, pointOnPath } from './guide/course';
 import { continueTrip, guide } from './guide/guideState';
+import { LicenseScreen, LicensesScreen } from './licenses/LicensesScreen';
 import { GuidePanel } from './guide/GuidePanel';
 import { PreparePanel } from './guide/PreparePanel';
 import type { CityMapRef } from './map/CityMap';
@@ -46,7 +47,14 @@ import { useNow } from './ui/useNow';
 import { useText } from './ui/useText';
 
 const COPYRIGHT = 'https://www.openstreetmap.org/copyright';
-const COVERING: Screen['name'][] = ['search', 'time', 'about', 'cities'];
+const COVERING: Screen['name'][] = [
+  'search',
+  'time',
+  'about',
+  'cities',
+  'licenses',
+  'license',
+];
 
 const isCovering = (screen: Screen) => COVERING.includes(screen.name);
 
@@ -320,6 +328,8 @@ export function Shell({ city }: { city: City }) {
       {top.name === 'time' && <TimeScreen now={now} />}
       {top.name === 'about' && <AboutScreen city={city} />}
       {top.name === 'cities' && <CitiesScreen />}
+      {top.name === 'licenses' && <LicensesScreen />}
+      {top.name === 'license' && <LicenseScreen index={top.index} />}
     </View>
   );
 }
