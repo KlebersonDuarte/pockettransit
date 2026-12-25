@@ -3,7 +3,7 @@ import { createStore } from '../state/store';
 import { readNote, writeNote } from '../core/transitCore';
 
 const NOTE = 'favorites';
-const VERSION = 1;
+const VERSION = 2;
 export const MOST_FAVORITES = 50;
 const LONGEST_NAME = 200;
 
@@ -18,7 +18,10 @@ export type Favorites = {
 
 const none: Favorites = { home: null, work: null, places: [], trips: [] };
 
+/** Of the open city. */
 export const favorites = createStore<Favorites>(none);
+let everyCity: Record<string, Favorites> = {};
+let openCity = '';
 
 function spotOf(value: unknown): Spot | null {
   const { name, lat, lon } = (value ?? {}) as Partial<Spot>;
@@ -42,42 +45,72 @@ function listOf<Item>(
     .slice(0, MOST_FAVORITES);
 }
 
-/** Accepts what it understands, so that a damaged note never stops the app. */
-export function parseFavorites(text: string | null): Favorites {
+function favoritesOf(value: unknown): Favorites {
+  const saved = (value ?? {}) as Partial<Record<keyof Favorites, unknown>>;
+  return {
+    home: spotOf(saved.home),
+    work: spotOf(saved.work),
+    places: listOf(saved.places, spotOf),
+    trips: listOf(saved.trips, item => {
+      const { from, to } = (item ?? {}) as Partial<FavoriteTrip>;
+      const ends = { from: spotOf(from), to: spotOf(to) };
+      return ends.from && ends.to ? { from: ends.from, to: ends.to } : null;
+    }),
+  };
+}
+
+/**
+ * Accepts what it understands, so that a damaged note never stops the app.
+ * The first version had only one city.
+ */
+export function parseFavorites(
+  text: string | null,
+  city: string,
+): Record<string, Favorites> {
   try {
     const saved = JSON.parse(text ?? 'null');
-    if (saved?.version !== VERSION) return none;
-    return {
-      home: spotOf(saved.home),
-      work: spotOf(saved.work),
-      places: listOf(saved.places, spotOf),
-      trips: listOf(saved.trips, item => {
-        const { from, to } = (item ?? {}) as Partial<FavoriteTrip>;
-        const ends = { from: spotOf(from), to: spotOf(to) };
-        return ends.from && ends.to ? { from: ends.from, to: ends.to } : null;
-      }),
-    };
+    if (saved?.version === 1) return { [city]: favoritesOf(saved) };
+    if (saved?.version !== VERSION) return {};
+    return Object.fromEntries(
+      Object.entries(saved.cities ?? {}).map(([name, value]) => [
+        name,
+        favoritesOf(value),
+      ]),
+    );
   } catch {
-    return none;
+    return {};
   }
 }
 
-export function loadFavorites() {
-  favorites.set(parseFavorites(readNote(NOTE)));
+export function loadFavorites(city: string) {
+  const note = readNote(NOTE);
+  openCity = city;
+  everyCity = parseFavorites(note, city);
+  favorites.set(everyCity[city] ?? none);
+  // Otherwise the next city would also take the favorites of the first version.
+  if (note && Object.keys(everyCity).length) writeCities();
+}
+
+function writeCities() {
+  writeNote(NOTE, JSON.stringify({ version: VERSION, cities: everyCity }));
 }
 
 function save(next: Favorites) {
+  everyCity = { ...everyCity, [openCity]: next };
   favorites.set(next);
-  writeNote(NOTE, JSON.stringify({ version: VERSION, ...next }));
+  writeCities();
 }
 
 export function deleteFavorites() {
+  everyCity = {};
   favorites.set(none);
   writeNote(NOTE, null);
 }
 
-export function hasFavorites({ home, work, places, trips }: Favorites) {
-  return Boolean(home || work || places.length || trips.length);
+export function hasFavorites() {
+  return Object.values(everyCity).some(({ home, work, places, trips }) =>
+    Boolean(home || work || places.length || trips.length),
+  );
 }
 
 function isSamePlace(a: Spot, b: Spot): boolean {

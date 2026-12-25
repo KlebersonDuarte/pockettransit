@@ -8,7 +8,10 @@ jest.mock(
 jest.mock('../src/native/NativeTransitCore', () => ({
   __esModule: true,
   default: {
+    installedCities: jest.fn(),
+    listCities: jest.fn(),
     openCity: jest.fn(),
+    deleteCity: jest.fn(),
     offerCity: jest.fn(),
     downloadCity: jest.fn(),
     cancelDownload: jest.fn(),

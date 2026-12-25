@@ -1,5 +1,7 @@
 import type {
   CityOffer,
+  InstalledCity as NativeInstalledCity,
+  ListedCity,
   OpenCity,
   RunningTrip,
   TripReadiness,
@@ -17,7 +19,7 @@ import type {
   When,
 } from './answers';
 
-export type { OpenCity, TripReadiness };
+export type { ListedCity, OpenCity, TripReadiness };
 
 export type Failure =
   | 'offline'
@@ -85,6 +87,8 @@ export type CityManifest = {
 export type City = {
   manifest: CityManifest;
   timeZone: string;
+  /** Longitude and latitude where the buses are, to start the map. */
+  center: [number, number];
   mapPath: string;
   stopsPath: string;
 };
@@ -94,33 +98,59 @@ export function totalBytes(manifest: CityManifest): number {
 }
 
 async function describe(open: OpenCity): Promise<City> {
-  const info = await ask<{ timeZone: string }>({ ask: 'info' });
+  const { timeZone, center } = await ask<{
+    timeZone: string;
+    center: [number, number] | null;
+  }>({ ask: 'info' });
+  const manifest: CityManifest = JSON.parse(open.manifest);
+  const { west, east, south, north } = manifest.area;
   return {
-    manifest: JSON.parse(open.manifest),
-    timeZone: info.timeZone,
+    manifest,
+    timeZone,
+    center: center ?? [(west + east) / 2, (south + north) / 2],
     mapPath: open.mapPath,
     stopsPath: open.stopsPath,
   };
 }
 
-export async function openCity(): Promise<City | null> {
-  const open = await core().openCity();
-  return open && describe(open);
+export type InstalledCity = Omit<NativeInstalledCity, 'manifest'> & {
+  manifest: CityManifest;
+};
+
+export async function installedCities(): Promise<InstalledCity[]> {
+  const installed = await core().installedCities();
+  return installed.map(city => ({
+    ...city,
+    manifest: JSON.parse(city.manifest),
+  }));
+}
+
+export async function listCities(): Promise<ListedCity[]> {
+  return core().listCities();
+}
+
+export async function openCity(name: string): Promise<City> {
+  return describe(await core().openCity(name));
+}
+
+export async function deleteCity(name: string): Promise<void> {
+  await core().deleteCity(name);
 }
 
 export type Offer = Omit<CityOffer, 'manifest'> & { manifest: CityManifest };
 
-export async function offerCity(): Promise<Offer> {
-  const offer = await core().offerCity();
+export async function offerCity(name: string): Promise<Offer> {
+  const offer = await core().offerCity(name);
   return { ...offer, manifest: JSON.parse(offer.manifest) };
 }
 
 export async function downloadCity(
+  name: string,
   onProgress: (percent: number) => void,
-): Promise<City> {
+): Promise<void> {
   const subscription = core().onDownloadProgress(onProgress);
   try {
-    return await describe(await core().downloadCity());
+    await core().downloadCity(name);
   } finally {
     subscription.remove();
   }

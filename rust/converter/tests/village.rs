@@ -105,6 +105,29 @@ fn separates_a_trip_that_passes_another() {
 }
 
 #[test]
+fn estimates_the_trips_without_a_real_duration() {
+    let village = Village::new()
+        .replace("stop_times.txt", "fast,08:08:00,08:08:00", "fast,,")
+        .replace(
+            "stop_times.txt",
+            "fast,08:12:00,08:12:00",
+            "fast,08:05:00,08:05:00",
+        );
+    let timetable = timetable(&village);
+    let times = times_of(&timetable, "fast");
+    assert_eq!(times[0], (29_100, 29_100, false));
+    assert!(times[1..].iter().all(|(_, _, estimated)| *estimated));
+    let minutes = (times[3].0 - times[0].0) / 60;
+    assert!((5..40).contains(&minutes), "{minutes} minutes");
+
+    let report = village.convert().unwrap().report.to_string();
+    assert!(report.contains("km/h: 1"), "{report}");
+    assert!(
+        village.convert().unwrap().timetable == village.reversed().convert().unwrap().timetable
+    );
+}
+
+#[test]
 fn describes_stops_and_days() {
     let timetable = timetable(&Village::new());
     let stops: Vec<_> = timetable

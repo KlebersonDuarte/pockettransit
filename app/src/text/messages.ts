@@ -55,6 +55,22 @@ const en = {
     'Your location is used only to start the trip from where you are. It stays on this phone.',
   openSettings: 'Open settings',
 
+  whichCity: 'Which city?',
+  changeCity: 'Change city',
+  cityNow: (name: string) => `City: ${name}. Change city`,
+  otherCity: 'Choose another city',
+  isOpen: (size: string) => `Open now, ${size}`,
+  onPhone: (size: string) => `${size} on this phone`,
+  notOnPhone: 'Not on this phone yet',
+  listOffline:
+    'Only the cities of this phone work without internet. The others did not appear.',
+  waitDownload: 'Wait for the download in progress, or pause it.',
+  cityReady: (name: string) => `${name} is on this phone.`,
+  deleteCity: (name: string) => `Delete ${name}`,
+  confirmDeleteCity: (name: string, size: string) =>
+    `Delete ${name} and free ${size}? Its favorites are kept.`,
+  cityDeleted: (name: string) => `${name} deleted.`,
+
   from: 'From',
   to: 'To',
   swap: 'Swap origin and destination',
@@ -220,7 +236,7 @@ const en = {
   privacy:
     'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask or during a trip with alert, and never leaves this phone. The trip in progress is deleted when it ends. While you look at a trip that leaves within an hour, the app asks the server for the live buses of its lines. The server sees only the lines and the internet address of the phone, and keeps nothing. Favorites stay only here, and disappear when you delete them or uninstall the app.',
   deleteFavorites: 'Delete favorites',
-  confirmDelete: 'Delete everything saved?',
+  confirmDelete: 'Delete everything saved, in every city?',
   confirm: 'Delete',
   cancel: 'Cancel',
   deleted: 'Favorites deleted.',
@@ -247,7 +263,7 @@ const en = {
       'The server answered something that is not the city. Try again later.',
     untrusted:
       'The origin of this city could not be confirmed, so nothing was installed. Look for a newer version of the app.',
-    trip_running: 'The timetable can change after the trip in progress.',
+    trip_running: 'This can only change after the trip in progress.',
     damaged: 'The city files are damaged. Download them again.',
     newer_version: 'This city needs a newer version of the app.',
     storage_full: 'There is not enough space. Free some and try again.',
@@ -317,6 +333,22 @@ const pt: Messages = {
   locationWhy:
     'Sua localização serve só para começar a viagem de onde você está. Ela fica neste celular.',
   openSettings: 'Abrir ajustes',
+
+  whichCity: 'Qual cidade?',
+  changeCity: 'Trocar de cidade',
+  cityNow: name => `Cidade: ${name}. Trocar de cidade`,
+  otherCity: 'Escolher outra cidade',
+  isOpen: size => `Aberta agora, ${size}`,
+  onPhone: size => `${size} neste celular`,
+  notOnPhone: 'Ainda não está neste celular',
+  listOffline:
+    'Sem internet, só funcionam as cidades deste celular. As outras não apareceram.',
+  waitDownload: 'Espere o download em andamento, ou pause.',
+  cityReady: name => `${name} já está neste celular.`,
+  deleteCity: name => `Apagar ${name}`,
+  confirmDeleteCity: (name, size) =>
+    `Apagar ${name} e liberar ${size}? Os favoritos dela continuam salvos.`,
+  cityDeleted: name => `${name} foi apagada.`,
 
   from: 'De',
   to: 'Para',
@@ -483,7 +515,7 @@ const pt: Messages = {
   privacy:
     'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede ou durante uma viagem com aviso, e nunca sai deste celular. A viagem em andamento é apagada quando termina. Enquanto você olha uma viagem que sai em até uma hora, o app pede ao servidor os ônibus ao vivo das linhas dela. O servidor vê só as linhas e o endereço de internet do celular, e não guarda nada. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
   deleteFavorites: 'Apagar favoritos',
-  confirmDelete: 'Apagar tudo o que foi salvo?',
+  confirmDelete: 'Apagar tudo o que foi salvo, em todas as cidades?',
   confirm: 'Apagar',
   cancel: 'Cancelar',
   deleted: 'Favoritos apagados.',
@@ -510,7 +542,7 @@ const pt: Messages = {
       'O servidor respondeu algo que não é a cidade. Tente mais tarde.',
     untrusted:
       'Não deu para confirmar a origem desta cidade, então nada foi instalado. Procure uma versão mais nova do app.',
-    trip_running: 'Os horários podem mudar depois da viagem em andamento.',
+    trip_running: 'Isso só pode mudar depois da viagem em andamento.',
     damaged: 'Os arquivos da cidade estão com defeito. Baixe de novo.',
     newer_version: 'Esta cidade precisa de uma versão mais nova do app.',
     storage_full: 'Falta espaço. Libere um pouco e tente de novo.',

@@ -1,5 +1,9 @@
 {
   "answer": {
+    "center": [
+      -43.895,
+      -19.895
+    ],
     "firstDay": "2026-01-01",
     "lastDay": "2026-12-31",
     "name": "Vila Fictícia",

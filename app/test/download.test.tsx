@@ -1,13 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import {
-  core,
-  failure,
-  offer,
-  open,
-  settle,
-  start,
-  preparePhone,
-} from './phone';
+import { core, failure, offer, settle, start, preparePhone } from './phone';
 
 jest.mock('../src/text/messages', () => ({
   ...jest.requireActual('../src/text/messages'),
@@ -18,10 +10,10 @@ beforeEach(preparePhone);
 afterEach(() => jest.useRealTimers());
 
 describe('download', () => {
-  beforeEach(() => core.openCity.mockResolvedValue(null));
+  beforeEach(() => core.installedCities.mockResolvedValue([]));
 
   it('downloads the city and opens it', async () => {
-    let finish = (_: typeof open) => {};
+    let finish = () => {};
     core.downloadCity.mockReturnValue(
       new Promise(resolve => {
         finish = resolve;
@@ -38,7 +30,7 @@ describe('download', () => {
     });
     expect(screen.getByText('42% downloaded')).toBeOnTheScreen();
 
-    await act(async () => finish(open));
+    await act(async () => finish());
     await settle();
     expect(screen.getByText('Where to?')).toBeOnTheScreen();
     expect(core.downloadCity).toHaveBeenCalledTimes(1);

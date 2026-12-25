@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 import App from '../App';
-import { cityState } from '../src/city/cityState';
+import { knownCities } from '../src/city/cities';
+import { cityDownload, cityState } from '../src/city/cityState';
 import { cityUpdate, forgetLastCheck } from '../src/city/cityUpdate';
 import type {
   Departures,
@@ -19,30 +20,42 @@ import { FakeServer } from './fakeServer';
 
 export const core = jest.mocked(NativeTransitCore!);
 
-const manifest = JSON.stringify({
-  city: 'vila',
-  name: 'Vila Fictícia',
-  version: '20260610-00000000',
-  createdOn: '2026-06-01',
-  lastDay: '2026-12-31',
-  area: { south: -20, west: -44, north: -19.8, east: -43.8 },
-  sources: {
-    timetable: {
-      url: 'https://example.com',
-      license: 'CC BY 4.0',
-      credit: 'Prefeitura',
+const manifestOf = (city: string, name: string) =>
+  JSON.stringify({
+    city,
+    name,
+    version: '20260610-00000000',
+    createdOn: '2026-06-01',
+    lastDay: '2026-12-31',
+    area: { south: -20, west: -44, north: -19.8, east: -43.8 },
+    sources: {
+      timetable: {
+        url: 'https://example.com',
+        license: 'CC BY 4.0',
+        credit: 'Prefeitura',
+      },
+      map: {
+        url: 'https://example.com',
+        license: 'ODbL 1.0',
+        credit: '© OpenStreetMap',
+      },
     },
-    map: {
-      url: 'https://example.com',
-      license: 'ODbL 1.0',
-      credit: '© OpenStreetMap',
-    },
-  },
-  files: [{ name: 'map.pmtiles', bytes: 10 * 1024 * 1024 }],
+    files: [{ name: 'map.pmtiles', bytes: 10 * 1024 * 1024 }],
+  });
+export const openOf = (city: string, name: string) => ({
+  manifest: manifestOf(city, name),
+  mapPath: `/${city}/map`,
+  stopsPath: `/${city}/stops`,
 });
-export const open = { manifest, mapPath: '/map', stopsPath: '/stops' };
+export const installedOf = (city: string, name: string, isChosen = false) => ({
+  manifest: manifestOf(city, name),
+  usedBytes: 12 * 1024 * 1024,
+  isChosen,
+});
+export const VILLAGE = ['vila', 'Vila Fictícia'] as const;
+export const open = openOf(...VILLAGE);
 export const offer = {
-  manifest,
+  manifest: open.manifest,
   receivedBytes: 0,
   isMetered: false,
   isUpdate: false,
@@ -87,6 +100,8 @@ export function preparePhone() {
   jest.useFakeTimers({ now: new Date('2026-06-10T10:46:40Z') });
   jest.mocked(phoneLanguage).mockReturnValue('en');
   cityState.reset();
+  cityDownload.reset();
+  knownCities.reset();
   cityUpdate.reset();
   forgetLastCheck();
   navigation.reset();
@@ -95,8 +110,16 @@ export function preparePhone() {
   guide.reset();
   FakeServer.start();
   core.serverAddress.mockReturnValue('http://127.0.0.1:4080');
-  core.readNote.mockReturnValue(null);
+  const notes = new Map<string, string | null>();
+  core.readNote.mockImplementation(name => notes.get(name) ?? null);
+  core.writeNote.mockImplementation((name, text) => {
+    notes.set(name, text);
+  });
+  core.installedCities.mockResolvedValue([installedOf(...VILLAGE, true)]);
+  core.listCities.mockResolvedValue([{ city: 'vila', name: 'Vila Fictícia' }]);
   core.openCity.mockResolvedValue(open);
+  core.downloadCity.mockResolvedValue(undefined);
+  core.deleteCity.mockResolvedValue(undefined);
   core.offerCity.mockResolvedValue(offer);
   core.currentTrip.mockResolvedValue(null);
   core.startTrip.mockResolvedValue(undefined);

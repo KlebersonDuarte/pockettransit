@@ -87,7 +87,7 @@ impl Spelling {
         if let Some(known) = self.known(name) {
             return known.clone();
         }
-        let quiet = self.quiet(name);
+        let quiet = separated(&self.quiet(name));
         let parts: Vec<String> = quiet
             .split('/')
             .map(|part| self.words(part.trim()))
@@ -167,6 +167,29 @@ fn usual_words(places: &Places) -> HashMap<String, String> {
         .collect()
 }
 
+/// "BairroCentro" becomes "Bairro - Centro".
+fn separated(name: &str) -> String {
+    const SHORTEST: usize = 3;
+    let mut parts: Vec<String> = vec![String::new()];
+    let mut previous = ' ';
+    for letter in name.chars() {
+        if previous.is_lowercase() && letter.is_uppercase() {
+            parts.push(String::new());
+        }
+        if let Some(part) = parts.last_mut() {
+            part.push(letter);
+        }
+        previous = letter;
+    }
+    let is_joined = name.chars().all(char::is_alphabetic)
+        && parts.iter().all(|part| part.chars().count() >= SHORTEST);
+    if is_joined {
+        parts.join(" - ")
+    } else {
+        name.to_owned()
+    }
+}
+
 fn title_case(word: &str) -> String {
     let mut letters = word.chars();
     letters.next().map_or_else(String::new, |first| {
@@ -242,6 +265,14 @@ mod tests {
         );
         assert_eq!(spelling.route("Ceu Azul"), "Céu Azul");
         assert_eq!(spelling.route(" / "), "");
+        for (source, expected) in [
+            ("BairroCentroBairro", "Bairro - Centro - Bairro"),
+            ("NorteSul", "Norte - Sul"),
+            ("McDonald", "McDonald"),
+            ("Parque BelaVista", "Parque BelaVista"),
+        ] {
+            assert_eq!(spelling.route(source), expected);
+        }
     }
 
     #[test]

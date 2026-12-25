@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { RAIL, useTheme } from '../theme/theme';
@@ -21,16 +22,19 @@ function vault(x: number, width: number, height: number, inset: number) {
 /** The fabric of the seats, with the vaults of the Pampulha church. */
 export function SeatFabric() {
   const { colors, scheme } = useTheme();
+  // A drawing of 100% keeps the old size when the phone turns.
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const isDark = scheme === 'dark';
   const cloth = isDark ? '#5C1645' : colors.structure;
   const thread = isDark ? '#8C3A6D' : '#A64A80';
   return (
     <View
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, { backgroundColor: cloth }]}
+      onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg width="100%" height="100%">
+      <Svg width={size.width} height={size.height}>
         <Defs>
           <Pattern
             id="fabric"
@@ -51,7 +55,7 @@ export function SeatFabric() {
             ))}
           </Pattern>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#fabric)" />
+        <Rect width={size.width} height={size.height} fill="url(#fabric)" />
       </Svg>
     </View>
   );

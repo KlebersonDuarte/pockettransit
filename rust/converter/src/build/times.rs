@@ -2,8 +2,75 @@ use transit_core::timetable::{Profile, StopTime};
 
 use crate::gtfs::{Call, Problem};
 
+const TOP_SPEED: f64 = 80.0 / 3.6;
+const COMMON_SPEED: f64 = 18.0 / 3.6;
+
+pub struct Times {
+    pub departure: u32,
+    pub profile: Profile,
+    /// The source says that the bus arrives in no time.
+    pub is_impossible: bool,
+}
+
+fn is_possible(meters: f64, seconds: u32) -> bool {
+    meters <= TOP_SPEED * f64::from(seconds)
+}
+
+fn total(distances: &[f64]) -> f64 {
+    distances.last().unwrap_or(&0.0) - distances.first().unwrap_or(&0.0)
+}
+
+/// Meters per second of the whole trip, when the times of the source make sense.
+pub fn speed(calls: &[Call], distances: &[f64]) -> Option<f64> {
+    let seconds = calls
+        .last()?
+        .arrival?
+        .checked_sub(calls.first()?.departure?)?;
+    let meters = total(distances);
+    (seconds > 0 && meters > 0.0 && is_possible(meters, seconds))
+        .then(|| meters / f64::from(seconds))
+}
+
+pub fn usual_speed(mut speeds: Vec<f64>) -> f64 {
+    speeds.sort_unstable_by(f64::total_cmp);
+    speeds
+        .get(speeds.len() / 2)
+        .copied()
+        .unwrap_or(COMMON_SPEED)
+}
+
+/// Times of the source, or estimated from the first departure when they are impossible.
+pub fn times(calls: &[Call], distances: &[f64], usual_speed: f64) -> Result<Times, Problem> {
+    let (departure, profile) = profile(calls, distances)?;
+    let seconds = profile.last().map_or(0, |last| last.arrival);
+    if is_possible(total(distances), seconds) {
+        return Ok(Times {
+            departure,
+            profile,
+            is_impossible: false,
+        });
+    }
+    let profile = distances
+        .iter()
+        .enumerate()
+        .map(|(position, distance)| {
+            let time = ((distance - distances[0]) / usual_speed).round() as u32;
+            StopTime {
+                arrival: time,
+                departure: time,
+                estimated: position > 0,
+            }
+        })
+        .collect();
+    Ok(Times {
+        departure,
+        profile,
+        is_impossible: true,
+    })
+}
+
 /// Departure of the trip and its times from there. Missing times follow the distance.
-pub fn profile(calls: &[Call], distances: &[f64]) -> Result<(u32, Profile), Problem> {
+fn profile(calls: &[Call], distances: &[f64]) -> Result<(u32, Profile), Problem> {
     let (Some(first), Some(last)) = (calls.first(), calls.last()) else {
         return Err(Problem::WithoutStopTimes);
     };
@@ -130,6 +197,48 @@ mod tests {
             arrivals(&profile),
             [(0, false), (10, true), (90, true), (100, false)]
         );
+    }
+
+    #[test]
+    fn estimates_a_trip_that_arrives_in_no_time() {
+        let distances = [100.0, 1_100.0, 1_100.0, 10_100.0];
+        for arrival in [1_000, 1_120] {
+            let calls = [at(1_000), at(1_000), NONE, at(arrival)];
+            assert_eq!(speed(&calls, &distances), None);
+            let times = times(&calls, &distances, 5.0).unwrap();
+            assert!(times.is_impossible);
+            assert_eq!(times.departure, 1_000);
+            assert_eq!(
+                arrivals(&times.profile),
+                [(0, false), (200, true), (200, true), (2_000, true)]
+            );
+        }
+    }
+
+    #[test]
+    fn keeps_a_fast_trip_that_is_possible() {
+        let calls = [at(0), NONE, at(450)];
+        let distances = [0.0, 5_000.0, 10_000.0];
+        assert!(speed(&calls, &distances).is_some());
+        let times = times(&calls, &distances, 5.0).unwrap();
+        assert!(!times.is_impossible);
+        assert_eq!(
+            arrivals(&times.profile),
+            [(0, false), (225, true), (450, false)]
+        );
+    }
+
+    #[test]
+    fn keeps_a_trip_between_stops_in_the_same_place() {
+        let times = times(&[at(5), at(5)], &[7.0, 7.0], 5.0).unwrap();
+        assert!(!times.is_impossible);
+        assert_eq!(arrivals(&times.profile), [(0, false), (0, false)]);
+    }
+
+    #[test]
+    fn uses_the_speed_in_the_middle() {
+        assert_eq!(usual_speed(vec![9.0, 1.0, 5.0]), 5.0);
+        assert_eq!(usual_speed(Vec::new()), COMMON_SPEED);
     }
 
     #[test]

@@ -16,7 +16,7 @@ class CityManifest private constructor(
     val bytes = files.sumOf { it.bytes }
 
     companion object {
-        const val MOST_LETTERS = 64 * 1024
+        const val MOST_BYTES = 64 * 1024
         private const val FORMAT_VERSION = 1
         private const val MOST_FILE_BYTES = 200L * 1024 * 1024
         private val VERSION = Regex("[0-9a-z-]{1,40}")

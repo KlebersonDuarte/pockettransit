@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AboutScreen } from './about/AboutScreen';
-import { checkCity } from './city/cityState';
+import { CitiesScreen } from './city/CitiesScreen';
+import { repairCity } from './city/cities';
 import { checkUpdate } from './city/cityUpdate';
 import type { Point, RideDetails, TripOption } from './core/answers';
 import type { City } from './core/transitCore';
@@ -39,13 +40,13 @@ import { WaysPanel } from './trip/WaysPanel';
 import type { ComingBus } from './live/useComing';
 import { useComing } from './live/useComing';
 import { Icon } from './ui/Icon';
-import { IconButton } from './ui/Touch';
+import { IconButton, Touch } from './ui/Touch';
 import { useLayout } from './ui/useLayout';
 import { useNow } from './ui/useNow';
 import { useText } from './ui/useText';
 
 const COPYRIGHT = 'https://www.openstreetmap.org/copyright';
-const COVERING: Screen['name'][] = ['search', 'time', 'about'];
+const COVERING: Screen['name'][] = ['search', 'time', 'about', 'cities'];
 
 const isCovering = (screen: Screen) => COVERING.includes(screen.name);
 
@@ -191,7 +192,7 @@ export function Shell({ city }: { city: City }) {
           onMove={() => {
             if (isPicking) readMiddle();
           }}
-          onFail={() => checkCity('damaged')}
+          onFail={() => repairCity(city.manifest.city)}
         />
         {isPicking && (
           <View pointerEvents="none" style={[styles.pinSpace, covered]}>
@@ -211,7 +212,11 @@ export function Shell({ city }: { city: City }) {
           <View
             style={[
               styles.about,
-              { top: insets.top + 12, left: insets.left + 14 },
+              {
+                top: insets.top + 12,
+                left: insets.left + 14,
+                right: covered.right + 14,
+              },
             ]}
           >
             <IconButton
@@ -220,6 +225,27 @@ export function Shell({ city }: { city: City }) {
               label={messages.about}
               onPress={() => go({ name: 'about' })}
             />
+            <View style={styles.cityPlace}>
+              <Touch
+                accessibilityLabel={messages.cityNow(city.manifest.name)}
+                onPress={() => go({ name: 'cities' })}
+                style={[
+                  styles.city,
+                  { backgroundColor: colors.sheet, borderColor: colors.line },
+                ]}
+              >
+                <Text
+                  style={[
+                    type.strong,
+                    styles.cityName,
+                    { color: colors.structure },
+                  ]}
+                >
+                  {city.manifest.name}
+                </Text>
+                <Icon name="more" color={colors.structure} size={20} />
+              </Touch>
+            </View>
           </View>
         )}
         <View
@@ -293,6 +319,7 @@ export function Shell({ city }: { city: City }) {
       )}
       {top.name === 'time' && <TimeScreen now={now} />}
       {top.name === 'about' && <AboutScreen city={city} />}
+      {top.name === 'cities' && <CitiesScreen />}
     </View>
   );
 }
@@ -333,7 +360,21 @@ function useRides(option: TripOption | null): RideDetails[] | null {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0.86 },
-  about: { position: 'absolute' },
+  about: { position: 'absolute', flexDirection: 'row', gap: 10 },
+  cityPlace: { flexShrink: 1 },
+  city: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 18,
+    paddingRight: 14,
+    paddingVertical: 8,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+  },
+  cityName: { flexShrink: 1 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   side: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '46%' },
   credit: {

@@ -1,6 +1,8 @@
 mod check;
 pub(crate) mod codec;
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::day::Day;
@@ -95,6 +97,25 @@ impl Timetable {
                 .exceptions
                 .binary_search_by_key(&day, |(date, _)| *date)
                 .is_ok()
+        })
+    }
+
+    /// Middle of the square kilometer with the most departures. The middle of the
+    /// area of a city can be a forest.
+    pub fn busiest_place(&self) -> Option<Coordinate> {
+        const CELL_E6: i32 = 10_000;
+        let mut departures: BTreeMap<(i32, i32), usize> = BTreeMap::new();
+        for pattern in &self.patterns {
+            for PatternStop { stop, .. } in &pattern.stops {
+                let Coordinate { lat_e6, lon_e6 } = self.stops[usize::from(*stop)].position;
+                let cell = (lat_e6.div_euclid(CELL_E6), lon_e6.div_euclid(CELL_E6));
+                *departures.entry(cell).or_default() += pattern.trips.len();
+            }
+        }
+        let ((lat, lon), _) = departures.into_iter().max_by_key(|(_, count)| *count)?;
+        Some(Coordinate {
+            lat_e6: lat * CELL_E6 + CELL_E6 / 2,
+            lon_e6: lon * CELL_E6 + CELL_E6 / 2,
         })
     }
 }
