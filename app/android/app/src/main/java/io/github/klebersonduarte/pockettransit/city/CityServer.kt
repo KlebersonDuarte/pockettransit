@@ -43,6 +43,8 @@ class HttpCityServer(private val address: String) : CityServer {
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.setRequestProperty("Accept-Encoding", "identity")
+            // The usual one tells the model of the phone.
+            connection.setRequestProperty("User-Agent", "PocketTransit")
             if (from > 0) connection.setRequestProperty("Range", "bytes=$from-")
             val start = when (connection.responseCode) {
                 HttpURLConnection.HTTP_OK -> 0
