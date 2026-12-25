@@ -1,10 +1,9 @@
 use super::{DAY_SECONDS, Planner};
-use crate::guide::track::{Reach, Track};
+use crate::guide::track::Track;
 use crate::guide::{GuidedRide, GuidedStop};
 use crate::timetable::{Coordinate, Pattern, Trip};
 
 const MOST_BUSES: usize = 3;
-const ACCURACY: f64 = 50.0;
 const LEFT_STOP_METERS: f64 = 30.0;
 
 /// Position that the city published for a trip of the timetable.
@@ -25,6 +24,15 @@ pub struct ComingBus {
     pub is_waiting: bool,
 }
 
+/// A circular line passes twice at some stops. Boarding at the wrong time means
+/// going all the way around, so the ride cannot be much longer than the planned one.
+#[derive(Clone, Copy)]
+struct Wanted {
+    from: u16,
+    to: u16,
+    most_stops: usize,
+}
+
 impl Planner {
     /// Buses of the same line that still pass at the stop and then at the destination.
     pub fn coming(
@@ -35,14 +43,17 @@ impl Planner {
         buses: &[LiveBus],
     ) -> Option<Vec<ComingBus>> {
         let ride = self.timetable.patterns.get(usize::from(pattern))?;
-        let from = ride.stops.get(usize::from(board))?.stop;
-        let to = ride.stops.get(usize::from(leave))?.stop;
+        let wanted = Wanted {
+            from: ride.stops.get(usize::from(board))?.stop,
+            to: ride.stops.get(usize::from(leave))?.stop,
+            most_stops: usize::from(leave.saturating_sub(board)) * 2,
+        };
         let mut coming: Vec<ComingBus> = buses
             .iter()
             .enumerate()
             .filter_map(|(index, bus)| {
                 let (pattern, trip) = self.trip_of(ride.line, bus.trip)?;
-                self.approach(pattern, trip, (from, to), bus)
+                self.approach(pattern, trip, wanted, bus)
                     .map(|found| ComingBus {
                         bus: index,
                         ..found
@@ -72,27 +83,23 @@ impl Planner {
         &self,
         pattern: &Pattern,
         trip: &Trip,
-        (from, to): (u16, u16),
+        wanted: Wanted,
         bus: &LiveBus,
     ) -> Option<ComingBus> {
         let track = self.track(pattern, trip);
         let second = closest_second(bus.second_of_day, trip.departure);
-        let reach = Reach {
-            expected: track.along_at(second),
-            ..Reach::anywhere()
-        };
-        let along = track.place(bus.position, ACCURACY, reach)?.along;
+        let place = track.place_on_street(bus.position, track.along_at(second))?;
+        let along = place.along;
         let stop = (0..pattern.stops.len()).find(|&index| {
             let call = pattern.stops[index];
-            let continues = || {
-                pattern.stops[index + 1..]
-                    .iter()
-                    .any(|later| later.stop == to && later.can_leave)
-            };
-            call.stop == from
+            let after = &pattern.stops[index + 1..];
+            call.stop == wanted.from
                 && call.can_board
                 && along < track.along_of(index) + LEFT_STOP_METERS
-                && continues()
+                && after
+                    .iter()
+                    .take(wanted.most_stops)
+                    .any(|later| later.stop == wanted.to && later.can_leave)
         })?;
         Some(ComingBus {
             bus: 0,

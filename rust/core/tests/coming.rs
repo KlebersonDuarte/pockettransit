@@ -143,6 +143,33 @@ fn uses_the_time_when_a_line_returns_by_the_same_street() {
 }
 
 #[test]
+fn a_very_late_bus_stays_on_its_street() {
+    let positions: Vec<Coordinate> = [(0.0, 0), (1.0, 0), (30.0, 0), (30.0, 900), (0.0, 900)]
+        .map(|(stops, north)| at(stops, north))
+        .to_vec();
+    let mut city = City::at(&positions).line(&[0, 1, 2, 3, 4], 10, &[EIGHT]);
+    name(&mut city, 0, &["late"]);
+    let found = coming(&city, 2, 4, &[bus("late", at(5.0, 0), EIGHT + 2_300)]);
+    assert_eq!(stops_away(&found), [(0, 1)]);
+}
+
+#[test]
+fn does_not_send_the_person_all_the_way_around() {
+    let mut city = City::new(9, 1_000.0);
+    let circle = [0, 1, 2, 3, 4, 5, 6, 7, 1, 8];
+    city = city.line(&circle, 2, &[EIGHT]);
+    name(&mut city, 0, &["circle"]);
+    let planner = Planner::new(city.0.clone()).unwrap();
+    let buses = [bus("circle", at(0.5, 0), EIGHT + 60)];
+    let stops_away = |board, leave| {
+        let found = planner.coming(0, board, leave, &buses).unwrap();
+        found.first().map(|bus| bus.stops_away)
+    };
+    assert_eq!(stops_away(1, 3), Some(1));
+    assert_eq!(stops_away(8, 9), Some(8));
+}
+
+#[test]
 fn refuses_a_ride_that_does_not_exist() {
     let planner = Planner::new(village().0).unwrap();
     assert!(planner.coming(9, 0, 1, &[]).is_none());

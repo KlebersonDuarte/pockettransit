@@ -147,7 +147,7 @@ impl<'a> Drafts<'a> {
             .iter()
             .map(|call| self.feed.stops[call.stop as usize].position)
             .collect();
-        let along = path::distances_along(path, &positions);
+        let along = path::distances_along(path, &positions, &[]);
         let shape = shape.filter(|_| along.is_some());
         self.report.sequences_without_path += usize::from(shape.is_none());
         let (distances, end) = match along {
