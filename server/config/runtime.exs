@@ -11,7 +11,8 @@ if config_env() == :prod do
 
   config :pocket_transit,
     cities: System.get_env("CITIES", "/cities"),
-    live_sources: live_sources
+    live_sources: live_sources,
+    most_connections: String.to_integer(System.get_env("MOST_CONNECTIONS", "10"))
 
   config :pocket_transit, PocketTransitWeb.Endpoint,
     http: [ip: {0, 0, 0, 0}, port: String.to_integer(System.get_env("PORT", "4080"))]

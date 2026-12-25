@@ -178,6 +178,22 @@ describe('live buses', () => {
     expect(onMap()).toHaveLength(0);
   });
 
+  it('ignores messages in a form that it does not know', async () => {
+    await openTrip();
+    await say('snapshot', { now: NOW, vehicles: [bus('21302')] });
+    expect(screen.getByText('2 stops before yours')).toBeOnTheScreen();
+    for (const content of [
+      {},
+      { now: NOW, buses: [] },
+      { now: 'later', vehicles: [] },
+      { now: NOW, vehicles: [null] },
+      { now: NOW, vehicles: [], removed: '21302' },
+    ]) {
+      await say('changes', content);
+      expect(screen.getByText('2 stops before yours')).toBeOnTheScreen();
+    }
+  });
+
   it('looks at one bus and returns to the whole trip', async () => {
     await openTrip();
     await see();

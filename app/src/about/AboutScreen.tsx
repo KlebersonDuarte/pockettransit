@@ -19,7 +19,6 @@ import { StopButton } from '../ui/StopButton';
 import { showToast } from '../ui/toast';
 import { TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
-import { LIBRARIES } from './libraries';
 
 export function AboutScreen({ city }: { city: City }) {
   const { colors } = useTheme();
@@ -70,14 +69,13 @@ export function AboutScreen({ city }: { city: City }) {
           <DeleteFavorites />
         </Section>
         <Section title={messages.licensesTitle}>
-          {LIBRARIES.map(({ name, license }) => (
-            <View key={name} style={styles.library} accessible>
-              <Text style={[type.body, styles.name, ink]}>{name}</Text>
-              <Text style={[type.body, { color: colors.quiet }]}>
-                {license}
-              </Text>
-            </View>
-          ))}
+          <Text style={[type.body, ink]}>{messages.licensesNote}</Text>
+          <View style={styles.start}>
+            <TextButton
+              label={messages.openLicenses}
+              onPress={() => go({ name: 'licenses' })}
+            />
+          </View>
         </Section>
       </ScrollView>
     </FullScreen>
@@ -172,7 +170,5 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   source: { gap: 6 },
   start: { alignSelf: 'flex-start' },
-  library: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
-  name: { flexGrow: 1, flexShrink: 1 },
   asking: { borderRadius: 16, padding: 16, gap: 12 },
 });

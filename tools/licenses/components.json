@@ -1,0 +1,32 @@
+{
+  "javascript": {
+    "@react-native/": "Meta-MIT",
+    "metro-runtime": "Meta-MIT",
+    "@protomaps/basemaps": "Protomaps-Basemaps"
+  },
+  "rust": {
+    "MPL-2.0": "MPL-2.0"
+  },
+  "android": {
+    "org.maplibre.gl:": { "license": "BSD-2-Clause", "text": "MapLibre-Native" },
+    "com.facebook.react:": { "license": "MIT", "text": "Meta-MIT" },
+    "com.facebook.hermes:": { "license": "MIT", "text": "Meta-MIT" },
+    "com.facebook.fresco:": { "license": "MIT", "text": "Meta-MIT" },
+    "com.facebook.infer.": { "license": "MIT", "text": "Meta-MIT" },
+    "com.facebook.yoga:": { "license": "MIT", "text": "Meta-MIT" },
+    "com.parse.bolts:": { "license": "BSD-3-Clause", "text": "Bolts" },
+    "net.java.dev.jna:": { "license": "Apache-2.0", "text": "Apache-2.0" }
+  },
+  "others": [
+    { "name": "Anybody", "license": "OFL-1.1", "text": "Anybody-OFL" },
+    { "name": "Atkinson Hyperlegible Next", "license": "OFL-1.1", "text": "AtkinsonHyperlegibleNext-OFL" },
+    { "name": "Noto Sans", "license": "OFL-1.1", "text": "NotoSans-OFL" },
+    { "name": "Boost", "license": "BSL-1.0", "text": "Boost" },
+    { "name": "double-conversion", "license": "BSD-3-Clause", "text": "double-conversion" },
+    { "name": "fast_float", "license": "MIT", "text": "fast_float" },
+    { "name": "fmt", "license": "MIT", "text": "fmt" },
+    { "name": "Folly", "license": "Apache-2.0", "text": "Apache-2.0" },
+    { "name": "glog", "license": "BSD-3-Clause", "text": "glog" },
+    { "name": "LLVM libc++", "license": "Apache-2.0 WITH LLVM-exception", "text": "LLVM" }
+  ]
+}

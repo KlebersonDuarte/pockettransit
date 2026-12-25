@@ -18,6 +18,8 @@ data class ListedCity(val city: String, val name: String) {
                 .distinctBy { it.city }
         } catch (error: JSONException) {
             throw CityFailure.WrongAnswer("the list of cities cannot be read", error)
+        } catch (error: StackOverflowError) {
+            throw CityFailure.WrongAnswer("the list of cities is too deep", error)
         }
     }
 }

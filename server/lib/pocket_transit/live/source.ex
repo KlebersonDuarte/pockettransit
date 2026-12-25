@@ -9,6 +9,7 @@ defmodule PocketTransit.Live.Source do
 
   @interval 30_000
   @longest_reading 20_000
+  @most_memory %{size: div(64 * 1024 * 1024, 8), kill: true, error_logger: false}
   @oldest_seconds 300
   @fresh_seconds 120
 
@@ -94,6 +95,8 @@ defmodule PocketTransit.Live.Source do
 
     task =
       Task.Supervisor.async_nolink(Readings, fn ->
+        Process.flag(:max_heap_size, @most_memory)
+
         with %{area: area} <- Cities.describe(city),
              {:ok, bytes} <- read.() do
           Feed.read(bytes, area, clock.())

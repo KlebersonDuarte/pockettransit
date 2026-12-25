@@ -19,7 +19,9 @@ export type Screen =
   | { name: 'guide' }
   | { name: 'stop'; stop: number }
   | { name: 'about' }
-  | { name: 'cities' };
+  | { name: 'cities' }
+  | { name: 'licenses' }
+  | { name: 'license'; index: number };
 
 export type Navigation = {
   screens: Screen[];
