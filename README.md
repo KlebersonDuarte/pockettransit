@@ -92,7 +92,9 @@ Belo Horizonte publishes where its buses are. The server reads that file every 3
 - When the source or the server stops, the trip stays as it was. Live buses never change the calculated times.
 - There is no database, and no address, line or person in the logs.
 
-In a comparison with 470 real buses and the original files of the city, an independent calculation agreed about the stops left for 465 of them. The other 5 were where the line passes twice through the same place at almost the same time.
+In a comparison with 470 real buses and the original files of the city, an independent calculation agreed about the stops left for 468 of them. In the other 2, the line passes twice through the same street and the two methods chose different passages.
+
+On national holidays the city labels its buses with weekday trips, so near a street fair some buses do not appear. The application shows nothing instead of a guess.
 
 ## Follow a trip
 
