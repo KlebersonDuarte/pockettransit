@@ -98,5 +98,9 @@ fn refuses_a_trip_that_cannot_be_followed() {
     let damaged = TripGuide::new(&course().to_string(), Some("{".into()), 0);
     assert!(damaged.is_err());
     let guide = TripGuide::new(&course().to_string(), None, 28_800).unwrap();
-    assert!(guide.read(28_802, f64::NAN, -43.9, 5.0).is_err());
+    for (lat, lon) in [(f64::NAN, -43.9), (-19.9, f64::INFINITY), (91.0, 0.0)] {
+        let update = parse(guide.read(28_802, lat, lon, 5.0));
+        assert_eq!(update, parse(guide.tick(28_802)));
+    }
+    parse(guide.read(28_802, -19.9, -43.9, f64::NAN));
 }

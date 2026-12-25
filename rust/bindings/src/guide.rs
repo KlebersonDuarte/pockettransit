@@ -81,6 +81,7 @@ impl TripGuide {
             .map_err(|_| wrong("impossible trip"))
     }
 
+    /// An impossible position counts as silence, because an error here would end the trip.
     pub fn read(
         &self,
         second: i64,
@@ -88,11 +89,13 @@ impl TripGuide {
         lon: f64,
         accuracy: f64,
     ) -> Result<String, CoreError> {
-        let position = Point::new(lat, lon).map_err(wrong)?.into();
+        let Ok(position) = Point::new(lat, lon) else {
+            return self.tick(second);
+        };
         let mut guide = self.guide();
         let events = guide.read(Reading {
             second,
-            position,
+            position: position.into(),
             accuracy,
         });
         update(&guide, second, events)
