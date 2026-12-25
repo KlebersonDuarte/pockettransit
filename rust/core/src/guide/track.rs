@@ -4,6 +4,8 @@ use crate::timetable::Coordinate;
 
 pub const FARTHEST_METERS: f64 = 150.0;
 const FAR_COST: f64 = 0.02;
+const SAME_STREET_METERS: f64 = 25.0;
+const PASSAGE_METERS: f64 = 100.0;
 
 /// The path of one ride, measured in meters from the boarding stop.
 pub struct Track {
@@ -42,8 +44,9 @@ impl Reach {
 impl Track {
     pub fn new(ride: &GuidedRide) -> Self {
         let positions: Vec<Coordinate> = ride.stops.iter().map(|stop| stop.position).collect();
+        let seconds: Vec<i64> = ride.stops.iter().map(|stop| stop.second).collect();
         let streets = (ride.path.len() > 1)
-            .then(|| distances_along(&ride.path, &positions))
+            .then(|| distances_along(&ride.path, &positions, &seconds))
             .flatten();
         let (path, along) = match streets {
             Some(along) => (&ride.path, along),
@@ -69,23 +72,49 @@ impl Track {
 
     /// The part of the path that best explains a position, when one is near enough.
     pub fn place(&self, position: Coordinate, accuracy: f64, reach: Reach) -> Option<Place> {
-        let point = self.plane.flat(position);
         let cost = |place: &Place| place.away + FAR_COST * (place.along - reach.expected).abs();
+        self.places(position)
+            .filter(|place| place.away <= FARTHEST_METERS + accuracy)
+            .filter(|place| (reach.least..=reach.most).contains(&place.along))
+            .min_by(|left, right| cost(left).total_cmp(&cost(right)))
+    }
+
+    /// The street where the bus is. The timetable only chooses between the times that the
+    /// line passes there, because a bus can be very late.
+    pub fn place_on_street(&self, position: Coordinate, expected: f64) -> Option<Place> {
+        let nearest = self
+            .places(position)
+            .map(|place| place.away)
+            .min_by(f64::total_cmp)
+            .filter(|away| *away <= FARTHEST_METERS)?;
+        let off_schedule = |place: &Place| (place.along - expected).abs();
+        let passage = self
+            .places(position)
+            .filter(|place| place.away <= nearest + SAME_STREET_METERS)
+            .min_by(|left, right| off_schedule(left).total_cmp(&off_schedule(right)))?;
+        self.places(position)
+            .filter(|place| (place.along - passage.along).abs() <= PASSAGE_METERS)
+            .min_by(|left, right| left.away.total_cmp(&right.away))
+    }
+
+    fn places(&self, position: Coordinate) -> impl Iterator<Item = Place> {
+        let point = self.plane.flat(position);
         self.path
             .windows(2)
             .zip(&self.starts)
-            .filter_map(|(pair, start)| {
+            .map(move |(pair, start)| {
                 let (part, away) = nearest(point, pair[0], pair[1]);
                 let along = start + part * distance(pair[0], pair[1]);
-                let is_near = away <= FARTHEST_METERS + accuracy;
-                let is_possible = (reach.least..=reach.most).contains(&along);
-                (is_near && is_possible).then_some(Place { along, away })
+                Place { along, away }
             })
-            .min_by(|left, right| cost(left).total_cmp(&cost(right)))
     }
 
     pub fn meters_to(&self, position: Coordinate, stop: Coordinate) -> f64 {
         distance(self.plane.flat(position), self.plane.flat(stop))
+    }
+
+    pub fn along_of(&self, stop: usize) -> f64 {
+        self.stops[stop].0
     }
 
     /// The stop before the last one.

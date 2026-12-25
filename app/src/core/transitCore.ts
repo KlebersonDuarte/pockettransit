@@ -6,6 +6,7 @@ import type {
 } from '../native/NativeTransitCore';
 import NativeTransitCore from '../native/NativeTransitCore';
 import type {
+  ApproachingBus,
   Departures,
   FoundPlace,
   Holiday,
@@ -71,6 +72,7 @@ async function ask<Answer>(question: object): Promise<Answer> {
 export type Source = { url: string; license: string; credit: string };
 
 export type CityManifest = {
+  city: string;
   name: string;
   version: string;
   createdOn: string;
@@ -130,6 +132,10 @@ export function missingBytes({ manifest, receivedBytes }: Offer): number {
 
 export function cancelDownload() {
   NativeTransitCore?.cancelDownload();
+}
+
+export function serverAddress(): string | null {
+  return NativeTransitCore?.serverAddress() ?? null;
 }
 
 export async function locate(): Promise<Point & { accuracy: number }> {
@@ -207,6 +213,20 @@ export function rideDetails(ride: {
 }): Promise<RideDetails> {
   const { pattern, trip, board, leave } = ride;
   return ask({ ask: 'ride', pattern, trip, board, leave });
+}
+
+export type SeenBus = Point & {
+  vehicle: string;
+  trip: string;
+  second: number;
+};
+
+export function comingBuses(
+  ride: { pattern: number; board: number; leave: number },
+  buses: SeenBus[],
+): Promise<ApproachingBus[]> {
+  const { pattern, board, leave } = ride;
+  return ask({ ask: 'coming', pattern, board, leave, buses });
 }
 
 function pointOf({ lat, lon }: Point): Point {

@@ -132,6 +132,21 @@ const en = {
     'Times marked with ~ are approximate, because the city publishes them that way.',
   aboutTime: (time: string) => `about ${time}`,
   leftAlready: 'This bus already left. Choose another time.',
+  wrongClock: (difference: string, isAhead: boolean) =>
+    `The clock of this phone is ${difference} ${
+      isAhead ? 'ahead' : 'behind'
+    }. Correct it, because these times depend on it.`,
+  stopsAway: (count: number) =>
+    count === 1 ? '1 stop before yours' : `${count} stops before yours`,
+  yourStopNext: 'Your stop is the next one',
+  atYourStop: 'At your stop',
+  notLeftYet: 'Still at the first stop of the line',
+  seenAgo: (seconds: number) =>
+    seconds < 60 ? `${seconds} s ago` : `${Math.floor(seconds / 60)} min ago`,
+  seeBus: 'See on the map',
+  seeTrip: 'See the whole trip',
+  liveNote:
+    'Live positions come from the city. They do not change the calculated times.',
 
   alertMe: 'Tell me when to get off',
   replaceTrip: 'Switch to this trip',
@@ -203,7 +218,7 @@ const en = {
   spaceUsed: (size: string) => `${size} on this phone`,
   privacyTitle: 'Your data',
   privacy:
-    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask or during a trip with alert, and never leaves this phone. The trip in progress is deleted when it ends. Favorites stay only here, and disappear when you delete them or uninstall the app.',
+    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask or during a trip with alert, and never leaves this phone. The trip in progress is deleted when it ends. While you look at a trip that leaves within an hour, the app asks the server for the live buses of its lines. The server sees only the lines and the internet address of the phone, and keeps nothing. Favorites stay only here, and disappear when you delete them or uninstall the app.',
   deleteFavorites: 'Delete favorites',
   confirmDelete: 'Delete everything saved?',
   confirm: 'Delete',
@@ -382,6 +397,21 @@ const pt: Messages = {
     'Horários com ~ são aproximados, porque a cidade os publica assim.',
   aboutTime: time => `cerca de ${time}`,
   leftAlready: 'Este ônibus já saiu. Escolha outro horário.',
+  wrongClock: (difference, isAhead) =>
+    `O relógio deste celular está ${difference} ${
+      isAhead ? 'adiantado' : 'atrasado'
+    }. Acerte a hora, porque estes horários dependem dela.`,
+  stopsAway: count =>
+    count === 1 ? '1 ponto antes do seu' : `${count} pontos antes do seu`,
+  yourStopNext: 'O próximo ponto é o seu',
+  atYourStop: 'No seu ponto',
+  notLeftYet: 'Ainda no ponto inicial da linha',
+  seenAgo: seconds =>
+    seconds < 60 ? `há ${seconds} s` : `há ${Math.floor(seconds / 60)} min`,
+  seeBus: 'Ver no mapa',
+  seeTrip: 'Ver a viagem toda',
+  liveNote:
+    'As posições ao vivo vêm da prefeitura e não mudam os horários calculados.',
 
   alertMe: 'Avisar a hora de descer',
   replaceTrip: 'Trocar para esta viagem',
@@ -451,7 +481,7 @@ const pt: Messages = {
   spaceUsed: size => `${size} neste celular`,
   privacyTitle: 'Seus dados',
   privacy:
-    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede ou durante uma viagem com aviso, e nunca sai deste celular. A viagem em andamento é apagada quando termina. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
+    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede ou durante uma viagem com aviso, e nunca sai deste celular. A viagem em andamento é apagada quando termina. Enquanto você olha uma viagem que sai em até uma hora, o app pede ao servidor os ônibus ao vivo das linhas dela. O servidor vê só as linhas e o endereço de internet do celular, e não guarda nada. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
   deleteFavorites: 'Apagar favoritos',
   confirmDelete: 'Apagar tudo o que foi salvo?',
   confirm: 'Apagar',

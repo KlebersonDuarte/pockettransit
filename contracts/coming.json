@@ -1,0 +1,52 @@
+{
+  "answer": [
+    {
+      "isWaiting": false,
+      "meters": 732,
+      "stopsAway": 1,
+      "vehicle": "21302"
+    },
+    {
+      "isWaiting": true,
+      "meters": 1046,
+      "stopsAway": 2,
+      "vehicle": "21303"
+    }
+  ],
+  "question": {
+    "ask": "coming",
+    "board": 2,
+    "buses": [
+      {
+        "lat": -19.9,
+        "lon": -43.897,
+        "second": 28900,
+        "trip": "slow",
+        "vehicle": "21302"
+      },
+      {
+        "lat": -19.9,
+        "lon": -43.9,
+        "second": 30000,
+        "trip": "late",
+        "vehicle": "21303"
+      },
+      {
+        "lat": -19.9,
+        "lon": -43.885,
+        "second": 29280,
+        "trip": "fast",
+        "vehicle": "21304"
+      },
+      {
+        "lat": -19.9,
+        "lon": -43.895,
+        "second": 28900,
+        "trip": "nobody",
+        "vehicle": "21305"
+      }
+    ],
+    "leave": 3,
+    "pattern": 1
+  }
+}

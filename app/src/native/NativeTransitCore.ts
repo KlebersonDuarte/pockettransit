@@ -31,6 +31,7 @@ export interface Spec extends TurboModule {
   offerCity(): Promise<CityOffer>;
   downloadCity(): Promise<OpenCity>;
   cancelDownload(): void;
+  serverAddress(): string;
   ask(question: string): Promise<string>;
   locate(): Promise<PhoneLocation>;
   readNote(name: string): string | null;

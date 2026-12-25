@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AboutScreen } from './about/AboutScreen';
 import { checkCity } from './city/cityState';
 import { checkUpdate } from './city/cityUpdate';
-import type { RideDetails, TripOption } from './core/answers';
+import type { Point, RideDetails, TripOption } from './core/answers';
 import type { City } from './core/transitCore';
 import { nearestStop, rideDetails } from './core/transitCore';
 import { courseOf, pointOnPath } from './guide/course';
@@ -21,7 +21,7 @@ import { GuidePanel } from './guide/GuidePanel';
 import { PreparePanel } from './guide/PreparePanel';
 import type { CityMapRef } from './map/CityMap';
 import { CityMap } from './map/CityMap';
-import type { Scene } from './map/scene';
+import type { LiveMark, Scene } from './map/scene';
 import { NO_SCENE } from './map/scene';
 import { shapeOf } from './map/shape';
 import type { Picked } from './search/PickPanel';
@@ -36,6 +36,8 @@ import { ridesOf } from './trip/journeys';
 import { TimeScreen } from './trip/TimeScreen';
 import { TripPanel } from './trip/TripPanel';
 import { WaysPanel } from './trip/WaysPanel';
+import type { ComingBus } from './live/useComing';
+import { useComing } from './live/useComing';
 import { Icon } from './ui/Icon';
 import { IconButton } from './ui/Touch';
 import { useLayout } from './ui/useLayout';
@@ -121,18 +123,33 @@ export function Shell({ city }: { city: City }) {
     [shownCourse, update?.stage, update?.ride, update?.ridden],
   );
 
+  const { coming, clockAhead } = useComing(
+    city,
+    base.name === 'trip' ? planned : null,
+    now,
+  );
+  const [look, setLook] = useState<Look | null>(null);
+  const isLooking =
+    look !== null &&
+    look.option === option &&
+    coming.flat().some(({ vehicle }) => vehicle === look.vehicle);
+  const looked = isLooking ? look : null;
+  const live = useMemo(() => marksOf(coming), [coming]);
+
   const stopPoint = answer?.departures.stop;
   const scene = useMemo<Scene>(() => {
     if (stopPoint) return { ...NO_SCENE, focus: stopPoint };
     if (shownCourse) {
       const { origin, destination } = shownCourse;
-      return { ...NO_SCENE, from: origin, to: destination, shape, bus };
+      const ends = { from: origin, to: destination };
+      const points = looked?.points ?? null;
+      return { ...NO_SCENE, ...ends, shape, bus, live, look: points };
     }
     if (['ways', 'trip', 'prepare'].includes(base.name)) {
       return { ...NO_SCENE, from, to };
     }
     return NO_SCENE;
-  }, [stopPoint, shownCourse, shape, bus, from, to, base.name]);
+  }, [stopPoint, shownCourse, shape, bus, live, looked, from, to, base.name]);
 
   const covered = useMemo(
     () => ({
@@ -248,6 +265,20 @@ export function Shell({ city }: { city: City }) {
               now={now}
               rides={rides}
               course={course}
+              coming={coming}
+              clockAhead={clockAhead}
+              looked={looked?.vehicle ?? null}
+              onLook={(seen, boarding) =>
+                setLook(
+                  seen.vehicle === looked?.vehicle
+                    ? null
+                    : {
+                        option,
+                        vehicle: seen.vehicle,
+                        points: [seen, boarding],
+                      },
+                )
+              }
             />
           )}
           {base.name === 'prepare' && <PreparePanel course={course} />}
@@ -264,6 +295,20 @@ export function Shell({ city }: { city: City }) {
       {top.name === 'about' && <AboutScreen city={city} />}
     </View>
   );
+}
+
+type Look = { option: TripOption | null; vehicle: string; points: Point[] };
+
+function marksOf(coming: ComingBus[][]): LiveMark[] {
+  const marks = new Map(
+    coming
+      .flat()
+      .map(({ vehicle, lat, lon, at, line }) => [
+        vehicle,
+        { vehicle, lat, lon, at, line: line.number },
+      ]),
+  );
+  return [...marks.values()];
 }
 
 function useRides(option: TripOption | null): RideDetails[] | null {

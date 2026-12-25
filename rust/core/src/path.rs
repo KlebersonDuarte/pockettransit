@@ -4,6 +4,9 @@ const METERS_PER_DEGREE: f64 = 111_195.0;
 const FARTHEST_STOP_METERS: f64 = 500.0;
 const IMPOSSIBLE_DETOUR_METERS: f64 = 3_000.0;
 const SIMPLIFY_METERS: f64 = 5.0;
+const FASTEST: f64 = 25.0;
+const ROUNDED_TIME_METERS: f64 = 500.0;
+const TOO_FAST_COST: f64 = 2_500.0;
 
 pub(crate) type Flat = (f64, f64);
 
@@ -85,8 +88,13 @@ struct Candidate {
 /// Meters from the start of the path to each stop, which never go back.
 ///
 /// Every stop has several possible places when the line passes twice through the same
-/// street, so the whole sequence is chosen together by the smallest total distance.
-pub fn distances_along(path: &[Coordinate], stops: &[Coordinate]) -> Option<Vec<f64>> {
+/// street, so the whole sequence is chosen together by the smallest total distance. The
+/// times, when they make sense, exclude a passage that the bus could not reach yet.
+pub fn distances_along(
+    path: &[Coordinate],
+    stops: &[Coordinate],
+    seconds: &[i64],
+) -> Option<Vec<f64>> {
     let plane = Plane::around(*path.first()?);
     let path: Vec<Flat> = path.iter().map(|point| plane.flat(*point)).collect();
     let mut starts = Vec::with_capacity(path.len());
@@ -96,8 +104,15 @@ pub fn distances_along(path: &[Coordinate], stops: &[Coordinate]) -> Option<Vec<
         length += distance(pair[0], pair[1]);
     }
 
+    let duration = seconds.last().unwrap_or(&0) - seconds.first().unwrap_or(&0);
+    let seconds = if duration as f64 * FASTEST < length {
+        &[]
+    } else {
+        seconds
+    };
+
     let mut levels: Vec<Vec<Candidate>> = Vec::with_capacity(stops.len());
-    for stop in stops {
+    for (index, stop) in stops.iter().enumerate() {
         let stop = plane.flat(*stop);
         let mut level: Vec<Candidate> = Vec::new();
         for (pair, start) in path.windows(2).zip(&starts) {
@@ -111,7 +126,13 @@ pub fn distances_along(path: &[Coordinate], stops: &[Coordinate]) -> Option<Vec<
             }
         }
         if let Some(before) = levels.last() {
-            level = continue_from(before, &level);
+            let reachable = match (seconds.get(index - 1), seconds.get(index)) {
+                (Some(left), Some(arrived)) => {
+                    ROUNDED_TIME_METERS + FASTEST * (arrived - left).max(0) as f64
+                }
+                _ => f64::INFINITY,
+            };
+            level = continue_from(before, &level, reachable);
         }
         if level.is_empty() {
             return None;
@@ -161,26 +182,24 @@ pub fn piece(path: &[Coordinate], from: f64, to: f64) -> Vec<Coordinate> {
     result
 }
 
-fn continue_from(before: &[Candidate], level: &[Candidate]) -> Vec<Candidate> {
-    let mut best: Option<usize> = None;
-    let mut next = 0;
-    let mut continued = Vec::with_capacity(level.len());
-    for candidate in level {
-        while next < before.len() && before[next].along <= candidate.along {
-            if best.is_none_or(|best| before[next].cost < before[best].cost) {
-                best = Some(next);
-            }
-            next += 1;
-        }
-        if let Some(best) = best {
-            continued.push(Candidate {
-                cost: candidate.cost + before[best].cost,
-                previous: best,
-                ..*candidate
-            });
-        }
-    }
-    continued
+fn continue_from(before: &[Candidate], level: &[Candidate], reachable: f64) -> Vec<Candidate> {
+    let continued = |candidate: &Candidate| {
+        let cost = |previous: &Candidate| {
+            let is_too_far = candidate.along - previous.along > reachable;
+            previous.cost + if is_too_far { TOO_FAST_COST } else { 0.0 }
+        };
+        let (previous, best) = before
+            .iter()
+            .enumerate()
+            .take_while(|(_, previous)| previous.along <= candidate.along)
+            .min_by(|left, right| cost(left.1).total_cmp(&cost(right.1)))?;
+        Some(Candidate {
+            along: candidate.along,
+            cost: candidate.cost + cost(best),
+            previous,
+        })
+    };
+    level.iter().filter_map(continued).collect()
 }
 
 pub fn length(path: &[Coordinate]) -> f64 {
@@ -276,14 +295,31 @@ mod tests {
     fn follows_a_line_that_returns_by_the_same_street() {
         let path = [at(0, 0), at(0, 10), at(0, 0)];
         let stops = [at(0, 0), at(0, 4), at(0, 9), at(0, 4), at(0, 0)];
-        assert_eq!(rounded(distances_along(&path, &stops)), [0, 4, 9, 16, 20]);
+        assert_eq!(
+            rounded(distances_along(&path, &stops, &[])),
+            [0, 4, 9, 16, 20]
+        );
+    }
+
+    #[test]
+    fn the_time_chooses_between_two_passages() {
+        let path = [at(0, 0), at(0, 30), at(0, 0), at(20, 0)];
+        let stops = [at(0, 0), at(0, 10), at(0, 30), at(20, 0)];
+        let first = [0, 10, 30, 80];
+        assert_eq!(rounded(distances_along(&path, &stops, &[])), first);
+        let stops = [at(0, 0), at(0, 10), at(20, 0)];
+        let along = |seconds: &[i64]| rounded(distances_along(&path, &stops, seconds));
+        assert_eq!(along(&[0, 60, 900]), [0, 10, 80]);
+        assert_eq!(along(&[0, 500, 700]), [0, 50, 80]);
+        assert_eq!(along(&[0, 150, 160]), [0, 10, 80]);
+        assert_eq!(along(&[0, 0, 0]), [0, 10, 80]);
     }
 
     #[test]
     fn follows_a_circular_line() {
         let path = [at(0, 0), at(0, 5), at(5, 5), at(5, 0), at(0, 0)];
         let stops = [at(0, 0), at(5, 5), at(0, 0)];
-        assert_eq!(rounded(distances_along(&path, &stops)), [0, 10, 20]);
+        assert_eq!(rounded(distances_along(&path, &stops, &[])), [0, 10, 20]);
     }
 
     #[test]
@@ -300,10 +336,10 @@ mod tests {
     #[test]
     fn refuses_a_path_of_another_place_or_direction() {
         let path = [at(0, 0), at(0, 10)];
-        assert!(distances_along(&path, &[at(0, 1), at(6, 5)]).is_none());
-        assert!(distances_along(&path, &[at(0, 9), at(0, 1)]).is_none());
-        assert!(distances_along(&[], &[at(0, 1)]).is_none());
-        assert!(distances_along(&[at(0, 0)], &[at(0, 0)]).is_none());
+        assert!(distances_along(&path, &[at(0, 1), at(6, 5)], &[]).is_none());
+        assert!(distances_along(&path, &[at(0, 9), at(0, 1)], &[]).is_none());
+        assert!(distances_along(&[], &[at(0, 1)], &[]).is_none());
+        assert!(distances_along(&[at(0, 0)], &[at(0, 0)], &[]).is_none());
     }
 
     #[test]

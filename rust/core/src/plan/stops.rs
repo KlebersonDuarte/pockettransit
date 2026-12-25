@@ -115,9 +115,10 @@ impl Planner {
             .iter()
             .map(|stop| position(stop.stop))
             .collect();
+        let seconds: Vec<i64> = times.iter().map(|time| time.departure.into()).collect();
         let streets = pattern.path.and_then(|index| {
             let path = &self.timetable.paths[usize::from(index)];
-            let along = path::distances_along(path, &positions)?;
+            let along = path::distances_along(path, &positions, &seconds)?;
             Some(path::piece(path, along[board], along[leave]))
         });
         Some(RidePath {

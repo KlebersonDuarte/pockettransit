@@ -88,6 +88,22 @@ fn answers_as_the_screens_expect() {
             })
         })
         .unwrap();
+    let coming = json!({
+        "ask": "coming", "pattern": ride["pattern"], "board": 3, "leave": 3, "buses": [],
+    });
+    assert_eq!(ask(&city, &coming), json!([]));
+    let bus = |vehicle, trip, lon, second| json!({ "vehicle": vehicle, "trip": trip, "lat": -19.9, "lon": lon, "second": second });
+    let coming = json!({
+        "ask": "coming", "pattern": ride["pattern"], "board": 2, "leave": 3,
+        "buses": [
+            bus("21302", "slow", -43.897, 28_900),
+            bus("21303", "late", -43.9, 30_000),
+            bus("21304", "fast", -43.885, 29_280),
+            bus("21305", "nobody", -43.895, 28_900),
+        ],
+    });
+    let answer = ask(&city, &coming);
+    answers.push(("coming", coming, answer));
     let answer = ask(&city, &ride);
     answers.push(("ride", ride, answer));
 
@@ -117,6 +133,9 @@ fn refuses_a_wrong_question_without_breaking() {
         r#"{"ask":"departures","stop":0,"moment":{"day":"2026-02-30","second":0},"holiday":"sunday"}"#,
         r#"{"ask":"departures","stop":0,"moment":{"day":"2026-06","second":0},"holiday":"sunday"}"#,
         r#"{"ask":"ride","pattern":999,"trip":0,"board":0,"leave":1}"#,
+        r#"{"ask":"coming","pattern":999,"board":0,"leave":1,"buses":[]}"#,
+        r#"{"ask":"coming","pattern":0,"board":0,"leave":99,"buses":[]}"#,
+        r#"{"ask":"coming","pattern":0,"board":0,"leave":1,"buses":[{"vehicle":"1","trip":"a","lat":99,"lon":0,"second":0}]}"#,
     ] {
         let answer = city.ask(question);
         assert!(

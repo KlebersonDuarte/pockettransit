@@ -14,6 +14,7 @@ import type {
   Moment,
   RideDetails,
   RideStep,
+  StopPoint,
   TripOption,
   WalkStep,
 } from '../core/answers';
@@ -22,6 +23,8 @@ import { favorites, isFavoriteTrip, toggleTrip } from '../favorites/favorites';
 import { lastingSpot } from '../favorites/lasting';
 import type { Course } from '../guide/course';
 import { StartTrip } from '../guide/StartTrip';
+import { ComingBuses } from '../live/ComingBuses';
+import type { ComingBus } from '../live/useComing';
 import type { Spot } from '../state/navigation';
 import { chooseDeparture, go, goBack } from '../state/navigation';
 import {
@@ -46,7 +49,17 @@ import { useText } from '../ui/useText';
 import { durationOf, isEstimated, isRide, piecesOf } from './journeys';
 import { LinePlate } from './LinePlate';
 
-type Props = {
+const WRONG_CLOCK_SECONDS = 120;
+
+type Live = {
+  /** For each ride. */
+  coming: ComingBus[][];
+  looked: string | null;
+  onLook: (bus: ComingBus, stop: StopPoint) => void;
+};
+
+type Props = Live & {
+  clockAhead: number;
   options: TripOption[];
   chosen: number;
   day: string;
@@ -59,6 +72,7 @@ type Props = {
 
 export function TripPanel(props: Props) {
   const { options, chosen, day, from, to, now, rides, course } = props;
+  const { coming, clockAhead } = props;
   const { colors } = useTheme();
   const { messages } = useText();
   const option = options[chosen];
@@ -118,10 +132,30 @@ export function TripPanel(props: Props) {
           {messages.leftAlready}
         </Text>
       )}
-      <Steps key={chosen} option={option} to={to} rides={rides} write={write} />
+      {Math.abs(clockAhead) > WRONG_CLOCK_SECONDS && (
+        <Text accessibilityRole="alert" style={[type.strong, ink]}>
+          {messages.wrongClock(
+            formatDuration(Math.abs(clockAhead), messages),
+            clockAhead > 0,
+          )}
+        </Text>
+      )}
+      <Steps
+        key={chosen}
+        option={option}
+        to={to}
+        rides={rides}
+        write={write}
+        live={props}
+      />
       {about && (
         <Text style={[type.small, { color: colors.quiet }]}>
           {messages.estimatedTimes}
+        </Text>
+      )}
+      {coming.some(buses => buses.length > 0) && (
+        <Text style={[type.small, { color: colors.quiet }]}>
+          {messages.liveNote}
         </Text>
       )}
     </Panel>
@@ -159,9 +193,10 @@ type StepsProps = {
   to: Spot;
   rides: RideDetails[] | null;
   write: (second: number) => string;
+  live: Live;
 };
 
-function Steps({ option, to, rides, write }: StepsProps) {
+function Steps({ option, to, rides, write, live }: StepsProps) {
   const waits = useMemo(() => {
     const before: number[] = [];
     let wait = 0;
@@ -190,6 +225,9 @@ function Steps({ option, to, rides, write }: StepsProps) {
               wait={waits[index]}
               details={rides?.[order[index]] ?? null}
               write={write}
+              buses={live.coming[order[index]] ?? []}
+              looked={live.looked}
+              onLook={bus => live.onLook(bus, step.from)}
             />
           ) : (
             <Walk walk={step} to={to} />
@@ -265,9 +303,13 @@ type RideProps = {
   wait: number;
   details: RideDetails | null;
   write: (second: number) => string;
+  buses: ComingBus[];
+  looked: string | null;
+  onLook: (bus: ComingBus) => void;
 };
 
-function Ride({ ride, wait, details, write }: RideProps) {
+function Ride(props: RideProps) {
+  const { ride, wait, details, write, buses, looked, onLook } = props;
   const { colors } = useTheme();
   const { messages } = useText();
   const [isOpen, setIsOpen] = useState(false);
@@ -308,6 +350,7 @@ function Ride({ ride, wait, details, write }: RideProps) {
               {messages.towards(ride.headsign || ride.line.name)}
             </Text>
           </View>
+          <ComingBuses buses={buses} looked={looked} onLook={onLook} />
           {between.length > 0 && (
             <View style={styles.between}>
               <TextButton

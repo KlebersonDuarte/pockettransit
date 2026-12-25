@@ -1,3 +1,4 @@
+mod coming;
 mod days;
 mod journeys;
 mod network;
@@ -16,6 +17,7 @@ use crate::package::PackageError;
 use crate::timetable::Timetable;
 use crate::{Point, WalkingEstimate, walking_estimate};
 
+pub use coming::{ComingBus, LiveBus};
 pub use days::{DayKind, HolidayTimetable, service_day};
 pub use journeys::Journey;
 pub use stops::{DepartureTime, LineDepartures, RidePath};

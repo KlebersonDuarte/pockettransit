@@ -15,6 +15,7 @@ import { navigation } from '../src/state/navigation';
 import { phoneLanguage } from '../src/text/messages';
 import { plan } from '../src/trip/plan';
 import { contract } from './contracts';
+import { FakeServer } from './fakeServer';
 
 export const core = jest.mocked(NativeTransitCore!);
 
@@ -92,6 +93,8 @@ export function preparePhone() {
   favorites.reset();
   plan.reset();
   guide.reset();
+  FakeServer.start();
+  core.serverAddress.mockReturnValue('http://127.0.0.1:4080');
   core.readNote.mockReturnValue(null);
   core.openCity.mockResolvedValue(open);
   core.offerCity.mockResolvedValue(offer);
@@ -105,6 +108,7 @@ export function preparePhone() {
     nearestStop: contract('nearest-stop').answer,
     plan: contract<PlanAnswer>('plan').answer,
     ride: contract<RideDetails>('ride').answer,
+    coming: contract('coming').answer,
     departures: contract<Departures>('departures').answer,
   });
   core.ask.mockImplementation(async text => {

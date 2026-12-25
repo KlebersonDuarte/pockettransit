@@ -4,7 +4,7 @@ Public transport directions calculated on the phone, without internet.
 
 PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off. The first city is Belo Horizonte, Brazil.
 
-**Status:** in development. Parts 1 to 5 of 7: a person downloads a city, finds a trip without internet, sees it on the map and gets an alert before the stop with the screen off. The server with live buses comes in part 6.
+**Status:** in development. Parts 1 to 6 of 7: a person downloads a city, finds a trip without internet, sees it on the map and gets an alert before the stop with the screen off. With internet, the live buses appear and the timetable is updated. Porto Alegre and the final tests come in part 7.
 
 ## Structure
 
@@ -14,6 +14,7 @@ PocketTransit downloads a city once and answers in airplane mode: which bus to t
 | `rust/core` | Calculation core and the package format |
 | `rust/bindings`, `rust/bindgen` | Layer that exposes the core to Kotlin |
 | `rust/converter` | Command that creates a city package |
+| `server/` | Elixir and Phoenix server: gives the cities and the live buses |
 | `cities/` | One configuration file for each city |
 | `contracts/` | Example questions and answers between Rust and the screens, checked by the tests of both |
 | `tools/` | Independent check of a package and independent route calculator |
@@ -60,7 +61,7 @@ Measured in December 2026. The same source always creates identical bytes. The l
 The application downloads the city from `http://127.0.0.1:4080`. On a phone or virtual phone connected by USB, `adb reverse` brings it to this computer.
 
 ```bash
-docker compose up -d cities
+docker compose up -d --build
 curl http://127.0.0.1:4080/v1/cities/belo-horizonte/manifest
 adb reverse tcp:4080 tcp:4080
 adb install app/android/app/build/outputs/apk/release/app-release.apk
@@ -82,6 +83,19 @@ python tools/oracle/oracle.py searches data/bh.zip data/out/belo-horizonte data/
 python tools/oracle/oracle.py compare data/bh.zip data/out/belo-horizonte data/searches.tsv data/answers.tsv
 ```
 
+## Live buses
+
+Belo Horizonte publishes where its buses are. The server reads that file every 30 seconds, only while somebody watches, and sends each phone the lines of the open trip over a Phoenix Channel. The phone finds in the timetable which buses still pass at the stop, and how many stops away they are, so the server never knows where the person is.
+
+- Copy `.env.example` to `.env` and write the address of the source. Without it, everything else works.
+- The age of a position comes from the clock of the server. After five minutes, the position disappears.
+- When the source or the server stops, the trip stays as it was. Live buses never change the calculated times.
+- There is no database, and no address, line or person in the logs.
+
+In a comparison with 470 real buses and the original files of the city, an independent calculation agreed about the stops left for 468 of them. In the other 2, the line passes twice through the same street and the two methods chose different passages.
+
+On national holidays the city labels its buses with weekday trips, so near a street fair some buses do not appear. The application shows nothing instead of a guess.
+
 ## Follow a trip
 
 `rust/core/src/guide` receives the time and the location and answers with the stage of the trip, the stops left and the events. It has no Android inside, so its tests simulate thousands of trips with noise and tunnels in seconds. A foreground service in Kotlin (`app/android/.../guide`) feeds it with the screen off and shows the notifications.
@@ -97,6 +111,7 @@ The alert is a help and can fail. The application says it before the first trip.
 ```bash
 (cd rust && cargo test --workspace)
 (cd app && npm ci && npm run typecheck && npm run lint && npm test)
+(cd server && mix deps.get && mix test)
 ```
 
 ## Data and licenses

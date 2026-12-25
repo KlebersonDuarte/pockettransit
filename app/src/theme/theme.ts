@@ -15,6 +15,8 @@ const palettes = {
     line: '#E3C9D2',
     quiet: '#6B4A66',
     pressed: '#F6E6EA',
+    live: '#00705F',
+    onLive: '#FFFFFF',
   },
   dark: {
     background: '#2E1030',
@@ -27,6 +29,8 @@ const palettes = {
     line: '#6D4872',
     quiet: '#D9BFD6',
     pressed: '#5C3A61',
+    live: '#5CCDB6',
+    onLive: '#2E1030',
   },
 };
 

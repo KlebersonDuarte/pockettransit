@@ -138,6 +138,15 @@ pub struct TimeAnswer {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ComingAnswer {
+    pub vehicle: String,
+    pub stops_away: usize,
+    pub meters: u32,
+    pub is_waiting: bool,
+}
+
+#[derive(Serialize)]
 pub struct RideAnswer<'a> {
     stops: Vec<RideStopAnswer<'a>>,
     /// Longitude and latitude, as a map expects.

@@ -1,8 +1,12 @@
 services:
-  cities:
-    image: nginx:1.29.4-alpine
-    ports: ["127.0.0.1:4080:80"]
-    volumes: ["./data/out:/usr/share/nginx/html/v1/cities:ro"]
+  server:
+    build: server
+    ports: ["127.0.0.1:4080:4080"]
+    volumes: ["./data/out:/cities:ro"]
+    env_file: [{ path: .env, required: false }]
     read_only: true
-    tmpfs: [/var/cache/nginx, /var/run]
-    mem_limit: 64m
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped

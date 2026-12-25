@@ -1,7 +1,7 @@
 //! Follows a person during a trip and says when to get off. It knows nothing about the
 //! phone: it receives positions and the time, and answers what changed.
 
-mod track;
+pub(crate) mod track;
 
 use serde::{Deserialize, Serialize};
 
