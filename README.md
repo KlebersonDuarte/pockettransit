@@ -2,9 +2,9 @@
 
 Public transport directions calculated on the phone, without internet.
 
-PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off. The first city is Belo Horizonte, Brazil.
+PocketTransit downloads a city once and answers in airplane mode: which bus to take, where to change and when to get off, with an alert before the stop even with the screen off. With internet, it also shows the live buses and updates the timetable. The cities are Belo Horizonte and Porto Alegre, Brazil, and a new one needs only a configuration file.
 
-**Status:** in development. Parts 1 to 6 of 7: a person downloads a city, finds a trip without internet, sees it on the map and gets an alert before the stop with the screen off. With internet, the live buses appear and the timetable is updated. Porto Alegre and the final tests come in part 7.
+**Status:** complete for Android, and tested on a virtual phone. It was not tried yet on a real bus, and there is no public server: everything runs on your computer.
 
 ## Structure
 
@@ -17,7 +17,7 @@ PocketTransit downloads a city once and answers in airplane mode: which bus to t
 | `server/` | Elixir and Phoenix server: gives the cities and the live buses |
 | `cities/` | One configuration file for each city |
 | `contracts/` | Example questions and answers between Rust and the screens, checked by the tests of both |
-| `tools/` | Independent check of a package and independent route calculator |
+| `tools/` | Independent check of a package, independent route calculator, load test, list of licenses and Android build image |
 | `scripts/` | Build scripts used locally and in CI |
 
 ## Build
@@ -42,6 +42,7 @@ The converter reads a timetable in the [GTFS](https://gtfs.org) format and a [PM
 mkdir -p data ~/.pockettransit
 openssl rand -hex 32 > ~/.pockettransit/2026-a.key
 # Save the timetable of the city as data/bh.zip, from the address in cities/belo-horizonte.toml
+# Protomaps keeps only recent maps, so use the date of a recent day
 pmtiles extract https://build.protomaps.com/20261222.pmtiles data/bh.pmtiles --bbox=-44.07,-20.04,-43.85,-19.77
 (cd rust && cargo run --release -p transit-converter -- \
   --city ../cities/belo-horizonte.toml --timetable ../data/bh.zip --map ../data/bh.pmtiles --out ../data/out \
