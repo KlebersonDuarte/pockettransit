@@ -1,4 +1,4 @@
-// Writes the licenses of everything inside the application to app/src/licenses/licenses.json.
+// Writes the licenses of everything inside the application to app/src/licenses/texts.json.
 // Runs with ../../scripts/update-licenses.sh, after the bundle and the Gradle list exist.
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -120,5 +120,5 @@ if (unknown.length) {
   process.exit(1);
 }
 const groups = grouped();
-writeFileSync('app/src/licenses/licenses.json', `${JSON.stringify(groups, null, 1)}\n`);
+writeFileSync('app/src/licenses/texts.json', `${JSON.stringify(groups, null, 1)}\n`);
 console.log(`${groups.reduce((sum, { names }) => sum + names.length, 0)} components, ${groups.length} texts`);

@@ -23,6 +23,6 @@ MSYS_NO_PATHCONV=1 docker run --rm --memory 5g \
     cd ..
     mkdir -p app/src/licenses
     node tools/licenses/generate.mjs /tmp/app.map /tmp/gradle.txt
-    cp app/src/licenses/licenses.json /out/
+    cp app/src/licenses/texts.json /out/
   '
-mv "$root/data/licenses.json" "$root/app/src/licenses/licenses.json"
+mv "$root/data/texts.json" "$root/app/src/licenses/texts.json"

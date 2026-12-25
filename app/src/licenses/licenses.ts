@@ -6,7 +6,7 @@ let groups: LicenseGroup[] | null = null;
 
 /** The texts are long, so they are only read by who opens the screen. */
 export function readLicenses(): LicenseGroup[] {
-  groups ??= require('./licenses.json') as LicenseGroup[];
+  groups ??= require('./texts.json') as LicenseGroup[];
   return groups;
 }
 
