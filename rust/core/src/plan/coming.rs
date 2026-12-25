@@ -105,7 +105,7 @@ impl Planner {
             bus: 0,
             stops_away: (stop + 1).saturating_sub(track.next_stop(along, LEFT_STOP_METERS)),
             meters: (track.along_of(stop) - along).max(0.0),
-            is_waiting: along < LEFT_STOP_METERS && second < track.departure(),
+            is_waiting: along < track.along_of(0) + LEFT_STOP_METERS && second < track.departure(),
         })
     }
 

@@ -327,6 +327,113 @@ fn a_late_bus_does_not_end_the_trip() {
     assert_eq!(trip.kinds(), [GET_OFF]);
 }
 
+const ESTIMATED: Event = Event::GetOff {
+    ride: 0,
+    is_estimated: true,
+};
+
+#[test]
+fn a_bus_later_than_the_whole_trip_still_alerts() {
+    let line = straight(6_000.0, &[0.0, 2_000.0, 4_000.0, 6_000.0]);
+    let mut trip = Walkthrough::new(simple_trip(&line), START);
+    trip.wait((0.0, 0.0), 5_400);
+    assert!(trip.guide.view(trip.second).arrival > trip.second);
+    trip.drive(&line, 0.0, 6_000.0);
+    assert_eq!(trip.kinds(), [GET_OFF]);
+}
+
+#[test]
+fn a_second_bus_later_than_the_whole_trip_still_alerts() {
+    let first = straight(3_000.0, &[0.0, 1_500.0, 3_000.0]);
+    let second = Line::new(
+        vec![(3_000.0, 80.0), (3_000.0, 5_000.0)],
+        vec![0.0, 2_000.0, 4_920.0],
+    );
+    let rides = vec![first.ride(START, 10.0), second.ride(START + 400, 10.0)];
+    let arrival = rides[1].stops[2].second + 60;
+    let course = GuidedTrip {
+        rides,
+        destination: at((3_100.0, 5_000.0)),
+        arrival,
+    };
+    let mut trip = Walkthrough::new(course, START);
+    trip.drive(&first, 0.0, 3_000.0);
+    trip.wait((3_000.0, 60.0), 5_400);
+    trip.drive(&second, 0.0, 4_920.0);
+    let next = Event::GetOff {
+        ride: 1,
+        is_estimated: false,
+    };
+    assert_eq!(trip.kinds(), [GET_OFF, next]);
+}
+
+#[test]
+fn a_person_who_never_takes_the_bus_does_not_keep_the_trip_forever() {
+    let line = straight(6_000.0, &[0.0, 2_000.0, 4_000.0, 6_000.0]);
+    let mut trip = Walkthrough::new(simple_trip(&line), START);
+    trip.wait((0.0, 900.0), 4 * 3_600);
+    assert_eq!(trip.kinds(), [Event::Over { is_arrival: false }]);
+}
+
+#[test]
+fn an_alert_estimated_before_boarding_does_not_spend_the_next_one() {
+    let line = straight(6_000.0, &[0.0, 2_000.0, 4_000.0, 6_000.0]);
+    let mut trip = Walkthrough::new(simple_trip(&line), START);
+    trip.blind(500);
+    assert_eq!(trip.kinds(), [ESTIMATED]);
+    trip.wait((0.0, 0.0), 300);
+    trip.drive(&line, 0.0, 600.0);
+    trip.blind(14);
+    assert!(!trip.guide.view(trip.second).must_get_off);
+    trip.drive(&line, 600.0, 2_600.0);
+    trip.blind(400);
+    assert_eq!(trip.kinds(), [ESTIMATED, ESTIMATED]);
+}
+
+#[test]
+fn an_estimated_alert_is_seen_as_the_ride_it_belongs_to() {
+    let line = straight(2_000.0, &[0.0, 2_000.0]);
+    let mut trip = Walkthrough::new(simple_trip(&line), START - 60);
+    trip.wait((0.0, 0.0), 60);
+    trip.blind(20);
+    assert_eq!(trip.kinds(), [ESTIMATED]);
+    let view = trip.guide.view(trip.second);
+    assert_eq!((view.stage, view.ride), (Stage::OnBus, 0));
+    assert!(view.must_get_off && view.is_estimated);
+}
+
+#[test]
+fn passing_across_the_street_from_the_stop_is_not_getting_off() {
+    let line = Line::new(
+        vec![(0.0, 0.0), (4_000.0, 0.0), (0.0, 12.0)],
+        vec![0.0, 1_000.0, 5_500.0],
+    );
+    let course = Line::new(
+        vec![(0.0, 0.0), (4_000.0, 0.0), (2_500.0, 4.5)],
+        line.stops.clone(),
+    );
+    let mut trip = Walkthrough::new(simple_trip(&course), START);
+    trip.drive(&course, 0.0, 3_000.0);
+    assert_eq!(trip.guide.progress().stage, Stage::OnBus);
+    trip.drive(&course, 3_000.0, 5_480.0);
+    assert_eq!(trip.kinds(), [GET_OFF]);
+}
+
+#[test]
+fn stops_with_the_same_second_still_have_an_estimated_alert() {
+    let line = straight(3_000.0, &[0.0, 1_200.0, 2_400.0, 3_000.0]);
+    let mut course = simple_trip(&line);
+    course.rides[0].stops[3].second = course.rides[0].stops[2].second;
+    let mut trip = Walkthrough::new(course, START);
+    for _ in 0..100 {
+        trip.second += 5;
+        let events = trip.guide.tick(trip.second);
+        trip.events
+            .extend(events.into_iter().map(|event| (trip.second, event)));
+    }
+    assert_eq!(trip.kinds(), [ESTIMATED]);
+}
+
 #[test]
 fn says_when_the_bus_leaves_the_path() {
     let line = straight(6_000.0, &[0.0, 2_000.0, 4_000.0, 6_000.0]);

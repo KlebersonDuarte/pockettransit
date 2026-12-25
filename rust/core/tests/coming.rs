@@ -116,6 +116,15 @@ fn says_that_a_bus_did_not_leave_yet() {
 }
 
 #[test]
+fn a_bus_at_the_first_stop_did_not_leave_although_its_path_starts_before() {
+    let mut city = village();
+    city.0.paths.push(vec![at(-0.3, 0), at(4.0, 0)]);
+    city.0.patterns[0].path = Some((city.0.paths.len() - 1) as u16);
+    let found = coming(&city, 0, 4, &[bus("second", at(0.0, 0), EIGHT)]);
+    assert!(found[0].is_waiting);
+}
+
+#[test]
 fn understands_a_trip_that_passes_midnight() {
     let mut city = City::new(5, 1_000.0).line(&[0, 1, 2, 3, 4], 2, &[24 * HOUR - 120]);
     name(&mut city, 0, &["night"]);
