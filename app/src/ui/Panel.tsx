@@ -11,6 +11,8 @@ import {
 } from '../theme/theme';
 import { useLayout } from './useLayout';
 
+const LARGE_TEXT = 1.5;
+
 type Props = {
   header?: ReactNode;
   hasRail?: boolean;
@@ -22,7 +24,9 @@ type Props = {
 /** The part of the screen that the thumb reaches. */
 export function Panel({ header, hasRail = false, footer, children }: Props) {
   const { colors } = useTheme();
-  const { isSideBySide } = useLayout();
+  const { isSideBySide, fontScale } = useLayout();
+  // A tall header would push the main action out of the screen.
+  const isHeaderInside = fontScale >= LARGE_TEXT;
   const insets = useSafeAreaInsets();
   const sides = {
     paddingLeft: 20 + (isSideBySide ? 0 : insets.left),
@@ -44,7 +48,9 @@ export function Panel({ header, hasRail = false, footer, children }: Props) {
           <View style={[styles.joint, styles.jointEnd]} />
         </View>
       )}
-      {header && <View style={[styles.header, sides]}>{header}</View>}
+      {header && !isHeaderInside && (
+        <View style={[styles.header, sides]}>{header}</View>
+      )}
       <ScrollView
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"
@@ -55,6 +61,9 @@ export function Panel({ header, hasRail = false, footer, children }: Props) {
           footer ? styles.aboveFooter : { paddingBottom: insets.bottom + 20 },
         ]}
       >
+        {header && isHeaderInside && (
+          <View style={styles.header}>{header}</View>
+        )}
         {children}
       </ScrollView>
       {footer && (

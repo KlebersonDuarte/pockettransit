@@ -1,7 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
+import type { Departures } from '../src/core/answers';
 import { favorites } from '../src/favorites/favorites';
+import { go } from '../src/state/navigation';
 import { phoneLanguage } from '../src/text/messages';
+import { contract } from './contracts';
 import {
   CENTER,
   answers,
@@ -70,6 +73,18 @@ it('shows the next buses of a stop touched on the map', async () => {
   expect(screen.getByText('~07:15 tomorrow')).toBeOnTheScreen();
   await fireEvent.press(screen.getByLabelText('Save this stop'));
   expect(favorites.get().places[0].name).toBe('Mirante');
+});
+
+it('says when the buses of a stop follow another kind of day', async () => {
+  jest.setSystemTime(new Date('2026-12-25T10:46:40Z'));
+  answers.departures = contract<Departures>('departures-holiday').answer;
+  await start();
+  await act(async () => go({ name: 'stop', stop: 2 }));
+  await settle();
+  expect(screen.getByText(/Today is a holiday/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Use weekday times'));
+  await settle();
+  expect(asked('departures').at(-1).holiday).toBe('weekday');
 });
 
 it('goes back one step at a time with the button of the phone', async () => {

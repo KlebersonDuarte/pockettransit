@@ -31,10 +31,11 @@ jest.mock('../src/native/NativeTransitCore', () => ({
 jest.mock('@maplibre/maplibre-react-native', () => {
   const { useImperativeHandle } = require('react');
   const { View } = require('react-native');
+  const { middle } = require('./mapMiddle');
   return {
     Map: ({ ref, ...props }: { ref: unknown }) => {
       useImperativeHandle(ref, () => ({
-        unproject: async () => [-43.94, -19.93],
+        unproject: async () => middle.current,
       }));
       return <View {...props} />;
     },

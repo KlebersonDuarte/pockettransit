@@ -112,10 +112,13 @@ async function showCity(name: string) {
   }
 }
 
+let lastAsked = 0;
+
 /** Finds out what there is to download. */
 async function askCity(name: string, previous: Failure | null = null) {
+  const turn = ++lastAsked;
   cityDownload.set({ city: name, step: 'checking' });
-  const isWanted = () => cityDownload.get()?.city === name;
+  const isWanted = () => turn === lastAsked && isChecking(name);
   try {
     const offer = await offerCity(name);
     if (!isWanted()) return;
@@ -126,12 +129,17 @@ async function askCity(name: string, previous: Failure | null = null) {
   }
 }
 
+function isChecking(name: string): boolean {
+  const current = cityDownload.get();
+  return current?.city === name && current.step === 'checking';
+}
+
 /** Returns false when another download has to end first. */
 export function chooseCity(name: string): boolean {
   if (isChangingCity()) return false;
   if (name === openName()) goToStart();
   else if (isInstalled(name)) showCity(name);
-  else askCity(name);
+  else if (!isChecking(name)) askCity(name);
   return true;
 }
 

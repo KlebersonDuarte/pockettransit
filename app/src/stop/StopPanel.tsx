@@ -14,11 +14,13 @@ import { chooseSpot, goBack, navigation } from '../state/navigation';
 import { formatTime } from '../text/format';
 import { type, useTheme } from '../theme/theme';
 import { LinePlate } from '../trip/LinePlate';
+import { Notices } from '../trip/Notices';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { StopButton } from '../ui/StopButton';
 import { showToast } from '../ui/toast';
 import { IconButton, TextButton } from '../ui/Touch';
+import { useLayout } from '../ui/useLayout';
 import { useText } from '../ui/useText';
 
 const SOON_SECONDS = 3600;
@@ -57,9 +59,10 @@ type Props = {
   answer: Answer | null;
   failure: Failure | null;
   now: Moment;
+  lastDay: string;
 };
 
-export function StopPanel({ answer, failure, now }: Props) {
+export function StopPanel({ answer, failure, now, lastDay }: Props) {
   const { colors } = useTheme();
   const { messages } = useText();
   const saved = favorites.use();
@@ -107,6 +110,11 @@ export function StopPanel({ answer, failure, now }: Props) {
       )}
       {answer && spot && (
         <>
+          <Notices
+            specialDays={answer.departures.specialDays}
+            lastDay={lastDay}
+            now={now}
+          />
           <Text accessibilityRole="header" style={[type.strong, ink]}>
             {messages.nextBuses}
           </Text>
@@ -140,6 +148,7 @@ type DepartingProps = { line: LineDepartures; moment: Moment; now: Moment };
 function Departing({ line, moment, now }: DepartingProps) {
   const { colors } = useTheme();
   const { messages } = useText();
+  const { fontScale } = useLayout();
   const { day } = moment;
   const elapsed = secondsBetween({ day, second: 0 }, now);
   const [first, ...others] = line.times;
@@ -157,7 +166,7 @@ function Departing({ line, moment, now }: DepartingProps) {
       <View style={styles.plate}>
         <LinePlate line={line.line} />
       </View>
-      <View style={styles.grow}>
+      <View style={[styles.towards, { flexBasis: 110 * fontScale }]}>
         <Text style={[type.strong, { color: colors.text }]}>
           {line.headsign || line.line.name}
         </Text>
@@ -190,11 +199,13 @@ const styles = StyleSheet.create({
   wheelchair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   departing: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: 12,
     paddingBottom: 12,
     borderBottomWidth: 1.5,
   },
   plate: { minWidth: 58, alignItems: 'flex-start' },
-  next: { alignItems: 'flex-end' },
+  towards: { flexGrow: 1, flexShrink: 1 },
+  next: { flexShrink: 1, alignItems: 'flex-end', marginLeft: 'auto' },
 });

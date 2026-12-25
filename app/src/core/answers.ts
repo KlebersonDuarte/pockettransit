@@ -95,6 +95,7 @@ export type Departures = {
   stop: StopPoint;
   wheelchair: boolean | null;
   lines: LineDepartures[];
+  specialDays: SpecialDay[];
 };
 
 export type ApproachingBus = {

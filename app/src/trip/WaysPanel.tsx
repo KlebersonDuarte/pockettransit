@@ -9,24 +9,12 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import type {
-  Moment,
-  NoPlanReason,
-  SpecialDay,
-  TripOption,
-} from '../core/answers';
+import type { Moment, NoPlanReason, TripOption } from '../core/answers';
 import { secondsBetween } from '../core/clock';
 import type { City } from '../core/transitCore';
 import type { Navigation, Spot } from '../state/navigation';
+import { go, goToStart, navigation, swapEnds } from '../state/navigation';
 import {
-  chooseHoliday,
-  go,
-  goToStart,
-  navigation,
-  swapEnds,
-} from '../state/navigation';
-import {
-  formatDate,
   formatDay,
   formatDistance,
   formatDuration,
@@ -48,7 +36,16 @@ import {
   stillPossible,
 } from './journeys';
 import type { Plan } from './plan';
-import { calculate, isOld, isSamePlace, keyOf, plan, searchOf } from './plan';
+import { Notices } from './Notices';
+import {
+  calculate,
+  isOld,
+  isSamePlace,
+  keyOf,
+  plan,
+  renew,
+  searchOf,
+} from './plan';
 
 const FIRST_WAYS = 5;
 const NEXT_TIMES = 3;
@@ -57,6 +54,7 @@ const LONGEST_WALK_SECONDS = 3600;
 type Props = { city: City; now: Moment };
 
 export function WaysPanel({ city, now }: Props) {
+  const { messages } = useText();
   const state = navigation.use();
   const current = plan.use();
   const search = searchOf(state);
@@ -66,8 +64,9 @@ export function WaysPanel({ city, now }: Props) {
 
   useEffect(() => {
     if (!search || isSame) return;
-    if (!isCurrent || isOld(current!, search, now)) {
-      calculate(search, city.timeZone);
+    if (!isCurrent) calculate(search, city.timeZone);
+    else if (isOld(current!, search, now)) {
+      renew(search, city.timeZone, messages);
     }
   });
 
@@ -330,7 +329,12 @@ function Ways({ answer, city, current, now }: WaysProps) {
   }
   return (
     <>
-      <Notices answer={answer} city={city} now={now} />
+      <Notices
+        specialDays={answer.specialDays}
+        isOutsideWindow={answer.isOutsideWindow}
+        lastDay={city.manifest.lastDay}
+        now={now}
+      />
       {shown.map((options, index) => (
         <WayCard
           key={options[0].steps
@@ -360,52 +364,6 @@ function Ways({ answer, city, current, now }: WaysProps) {
         </Text>
       )}
     </>
-  );
-}
-
-type NoticesProps = { answer: OptionsAnswer; city: City; now: Moment };
-
-function Notices({ answer, city, now }: NoticesProps) {
-  const { colors } = useTheme();
-  const { language, messages } = useText();
-  const has = (kind: SpecialDay['kind']) =>
-    answer.specialDays.find(special => special.kind === kind);
-  const asSunday = has('holidayAsSunday');
-  const asWeekday = has('holidayAsWeekday');
-  const outside = has('outsideTimetable');
-  const nameOf = (day: string) => {
-    const name = formatDay(day, now.day, messages);
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  };
-  const lines: string[] = [];
-  if (answer.isOutsideWindow) lines.push(messages.outsideWindow);
-  if (asSunday) lines.push(messages.holidayAsSunday(nameOf(asSunday.day)));
-  if (asWeekday) lines.push(messages.holidayAsWeekday(nameOf(asWeekday.day)));
-  if (outside) {
-    const { lastDay } = city.manifest;
-    lines.push(messages.outsideTimetable(formatDate(lastDay, language)));
-  }
-  if (!lines.length) return null;
-  return (
-    <View style={[styles.notice, { backgroundColor: colors.background }]}>
-      {lines.map(line => (
-        <Text key={line} style={[type.body, { color: colors.text }]}>
-          {line}
-        </Text>
-      ))}
-      {asSunday && (
-        <TextButton
-          label={messages.useWeekday}
-          onPress={() => chooseHoliday('weekday')}
-        />
-      )}
-      {asWeekday && (
-        <TextButton
-          label={messages.useSunday}
-          onPress={() => chooseHoliday('sunday')}
-        />
-      )}
-    </View>
   );
 }
 
@@ -498,7 +456,6 @@ const styles = StyleSheet.create({
   calculating: { gap: 14, paddingVertical: 20 },
   waitingRail: { height: 12, borderRadius: 6, backgroundColor: RAIL },
   noWay: { gap: 14 },
-  notice: { borderRadius: 14, padding: 14, gap: 10 },
   card: {
     borderWidth: 1.5,
     borderRadius: 18,

@@ -2,7 +2,7 @@
 mod support;
 
 use support::{City, HOUR, date};
-use transit_core::plan::{HolidayTimetable, Planner, When};
+use transit_core::plan::{DayKind, HolidayTimetable, Planner, When};
 use transit_core::timetable::{Coordinate, Line, Timetable};
 
 /// Gives a line of its own to each pattern.
@@ -88,7 +88,9 @@ fn lists_the_next_departures_of_each_line() {
     timetable.patterns[0].headsign = "Centro".into();
     let planner = Planner::new(timetable).unwrap();
     let ask = |stop, second| {
-        planner.departures(stop, date(2026, 6, 10), second, HolidayTimetable::Sunday)
+        let found = planner.departures(stop, date(2026, 6, 10), second, HolidayTimetable::Sunday);
+        assert!(found.special_days.is_empty());
+        found.lines
     };
 
     let found = ask(1, 8 * HOUR + 601);
@@ -119,6 +121,38 @@ fn lists_the_next_departures_of_each_line() {
     assert_eq!(ask(1, 0)[0].times[0].second, hour + 600);
     assert_eq!(ask(2, 90_000).len(), 1, "a last stop only receives people");
     assert!(ask(99, 0).is_empty());
+}
+
+#[test]
+fn says_when_the_departures_belong_to_another_kind_of_day() {
+    let timetable = with_lines(City::new(2, 2_000.0).line(&[0, 1], 10, &[8 * HOUR]));
+    let last_day = timetable.info.last_day;
+    let planner = Planner::new(timetable).unwrap();
+    let kinds = |day, second, holiday| -> Vec<_> {
+        let found = planner.departures(0, day, second, holiday);
+        let special = found.special_days.into_iter();
+        special.map(|special| (special.day, special.kind)).collect()
+    };
+    let holiday = date(2026, 9, 7);
+    let sunday = HolidayTimetable::Sunday;
+    assert_eq!(
+        kinds(holiday, 7 * HOUR, sunday),
+        [(holiday, DayKind::HolidayAsSunday)]
+    );
+    assert_eq!(
+        kinds(holiday, 7 * HOUR, HolidayTimetable::Weekday),
+        [(holiday, DayKind::HolidayAsWeekday)]
+    );
+    assert_eq!(
+        kinds(holiday.plus(-1), 9 * HOUR, sunday),
+        [(holiday, DayKind::HolidayAsSunday)]
+    );
+    assert_eq!(kinds(holiday.plus(-1), 7 * HOUR, sunday), []);
+    let after = last_day.plus(1);
+    assert_eq!(
+        kinds(after, 7 * HOUR, sunday)[0],
+        (after, DayKind::OutsideTimetable)
+    );
 }
 
 #[test]

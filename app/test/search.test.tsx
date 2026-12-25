@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { PermissionsAndroid } from 'react-native';
 import { favorites } from '../src/favorites/favorites';
 import { navigation } from '../src/state/navigation';
+import { middle } from './mapMiddle';
 import {
   STATION,
   answers,
@@ -70,6 +71,17 @@ describe('search', () => {
     await type('🚌');
     await settle(200);
     expect(screen.getByText(/Nothing found for “🚌”/)).toBeOnTheScreen();
+  });
+
+  it('uses the place under the pin while the map still glides', async () => {
+    await fireEvent.press(screen.getByText('Choose on the map'));
+    await settle();
+    const before = middle.current;
+    middle.current = [-43.91, -19.91];
+    await fireEvent.press(screen.getByText('Use this point'));
+    await settle();
+    middle.current = before;
+    expect(navigation.get().to).toMatchObject({ lat: -19.91, lon: -43.91 });
   });
 
   it('uses the middle of the map', async () => {

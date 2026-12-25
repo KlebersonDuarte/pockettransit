@@ -81,7 +81,8 @@ export function TripPanel(props: Props) {
     formatTime(second, day, now.day, messages, firstDay);
   const departure = formatTime(option.departure, day, now.day, messages);
   const elapsed = secondsBetween({ day, second: 0 }, now);
-  const hasLeft = option.departure < elapsed;
+  const firstRide = option.steps.find(isRide);
+  const hasLeft = (firstRide ?? option).departure < elapsed;
   const about = isEstimated(option);
   const ink = { color: colors.text };
 

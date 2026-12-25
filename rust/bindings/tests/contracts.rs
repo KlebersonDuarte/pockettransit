@@ -67,6 +67,10 @@ fn answers_as_the_screens_expect() {
             "departures",
             json!({ "ask": "departures", "stop": 2, "moment": morning, "holiday": "sunday" }),
         ),
+        (
+            "departures-holiday",
+            json!({ "ask": "departures", "stop": 2, "moment": holiday, "holiday": "sunday" }),
+        ),
     ];
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../contracts");
     let mut answers: Vec<(&str, Value, Value)> = questions

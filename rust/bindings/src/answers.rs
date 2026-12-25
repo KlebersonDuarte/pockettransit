@@ -3,7 +3,8 @@ use transit_core::WalkingEstimate;
 use transit_core::find::{Found, FoundKind};
 use transit_core::places::PlaceKind;
 use transit_core::plan::{
-    DayKind, Journey, LineDepartures, NoPlan, Place, Plan, RidePath, RideStep, Step, TripOption,
+    DayKind, Departures, Journey, NoPlan, Place, Plan, RidePath, RideStep, SpecialDay, Step,
+    TripOption,
 };
 use transit_core::timetable::{Coordinate, Line, Stop, Timetable, Wheelchair};
 
@@ -122,6 +123,7 @@ pub struct DeparturesAnswer<'a> {
     stop: StopAnswer<'a>,
     wheelchair: Option<bool>,
     lines: Vec<LineDeparturesAnswer<'a>>,
+    special_days: Vec<SpecialDayAnswer>,
 }
 
 #[derive(Serialize)]
@@ -269,16 +271,22 @@ impl<'a> PlanAnswer<'a> {
             special_days: plan
                 .special_days
                 .iter()
-                .map(|special| SpecialDayAnswer {
-                    day: special.day.to_string(),
-                    kind: match special.kind {
-                        DayKind::Regular => "regular",
-                        DayKind::HolidayAsSunday => "holidayAsSunday",
-                        DayKind::HolidayAsWeekday => "holidayAsWeekday",
-                        DayKind::OutsideTimetable => "outsideTimetable",
-                    },
-                })
+                .map(SpecialDayAnswer::from)
                 .collect(),
+        }
+    }
+}
+
+impl From<&SpecialDay> for SpecialDayAnswer {
+    fn from(special: &SpecialDay) -> Self {
+        Self {
+            day: special.day.to_string(),
+            kind: match special.kind {
+                DayKind::Regular => "regular",
+                DayKind::HolidayAsSunday => "holidayAsSunday",
+                DayKind::HolidayAsWeekday => "holidayAsWeekday",
+                DayKind::OutsideTimetable => "outsideTimetable",
+            },
         }
     }
 }
@@ -363,7 +371,7 @@ impl<'a> StepAnswer<'a> {
 }
 
 impl<'a> DeparturesAnswer<'a> {
-    pub fn new(timetable: &'a Timetable, stop: u16, lines: Vec<LineDepartures>) -> Self {
+    pub fn new(timetable: &'a Timetable, stop: u16, found: Departures) -> Self {
         Self {
             stop: StopAnswer::new(timetable, stop),
             wheelchair: match timetable.stops[usize::from(stop)].wheelchair {
@@ -371,7 +379,13 @@ impl<'a> DeparturesAnswer<'a> {
                 Wheelchair::Yes => Some(true),
                 Wheelchair::No => Some(false),
             },
-            lines: lines
+            special_days: found
+                .special_days
+                .iter()
+                .map(SpecialDayAnswer::from)
+                .collect(),
+            lines: found
+                .lines
                 .into_iter()
                 .map(|departures| LineDeparturesAnswer {
                     line: LineAnswer::new(timetable, departures.line),

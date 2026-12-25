@@ -118,6 +118,10 @@ export function planBetween(from: Spot, to: Spot) {
   }));
 }
 
+export function moveEnd(field: 'from' | 'to', spot: Spot) {
+  navigation.set(current => ({ ...current, [field]: spot }));
+}
+
 export function swapEnds() {
   navigation.set(current => ({
     ...current,

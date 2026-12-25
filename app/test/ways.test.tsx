@@ -1,12 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { PlanAnswer } from '../src/core/answers';
-import { planBetween } from '../src/state/navigation';
+import { goBack, navigation, planBetween } from '../src/state/navigation';
 import { contract } from './contracts';
 import {
   CENTER,
   STATION,
   answers,
   asked,
+  core,
   failure,
   settle,
   start,
@@ -81,6 +82,65 @@ describe('ways', () => {
     expect(screen.queryByLabelText(/08:05 to/)).toBeNull();
     expect(screen.getByLabelText(/09:00 to/)).toBeOnTheScreen();
     expect(asked('plan').length).toBeGreaterThan(1);
+  });
+
+  it('finds the person again before calculating an old plan', async () => {
+    const elsewhere = { lat: -19.93, lon: -43.95, accuracy: 10 };
+    core.locate.mockResolvedValue(elsewhere);
+    await start();
+    await act(async () =>
+      planBetween({ ...CENTER, name: 'My location', isHere: true }, STATION),
+    );
+    await settle();
+    expect(core.locate).not.toHaveBeenCalled();
+    await settle(3 * 60 * 1000);
+    expect(asked('plan').at(-1).from).toMatchObject({
+      lat: elsewhere.lat,
+      lon: elsewhere.lon,
+    });
+    expect(navigation.get().from?.isHere).toBe(true);
+  });
+
+  it('stops saying "my location" when the phone does not know it', async () => {
+    core.locate.mockRejectedValue(failure('location_off'));
+    await start();
+    await act(async () =>
+      planBetween({ ...CENTER, name: 'My location', isHere: true }, STATION),
+    );
+    await settle(3 * 60 * 1000);
+    expect(screen.queryByText('My location')).toBeNull();
+    expect(asked('plan')).toHaveLength(2);
+  });
+
+  it('does not change the search that the person left', async () => {
+    let answer = (_: object) => {};
+    core.locate.mockReturnValue(
+      new Promise(resolve => {
+        answer = resolve as typeof answer;
+      }) as never,
+    );
+    await start();
+    await act(async () =>
+      planBetween({ ...CENTER, name: 'My location', isHere: true }, STATION),
+    );
+    await settle(3 * 60 * 1000);
+    await act(async () => goBack());
+    await act(async () => answer({ lat: -19.93, lon: -43.95, accuracy: 10 }));
+    expect(navigation.get().from).toBeNull();
+  });
+
+  it('chooses today again when the chosen day is over', async () => {
+    await start();
+    await search();
+    await fireEvent.press(screen.getByText('Leaving now'));
+    await fireEvent.press(screen.getByText('Leave at'));
+    await fireEvent.press(screen.getByText('Show the ways'));
+    await settle();
+    await settle(24 * 60 * 60 * 1000);
+    await fireEvent.press(screen.getByText(/^Leaving yesterday/));
+    await fireEvent.press(screen.getByText('Show the ways'));
+    await settle();
+    expect(asked('plan').at(-1).moment.day).toBe('2026-06-11');
   });
 
   it('offers another try after a failure', async () => {

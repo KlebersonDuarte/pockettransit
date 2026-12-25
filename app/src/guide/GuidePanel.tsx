@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Moment } from '../core/answers';
@@ -245,11 +245,19 @@ function EndTrip() {
 function PlanAgain({ course }: { course: Course }) {
   const { messages } = useText();
   const [isBusy, setIsBusy] = useState(false);
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   const plan = () => {
     if (isBusy) return;
     setIsBusy(true);
     locate().then(
       ({ lat, lon }) => {
+        if (!isMounted.current || guide.get()?.course !== course) return;
         finishTrip();
         planBetween(
           { lat, lon, name: messages.myLocation, isHere: true },
@@ -257,6 +265,7 @@ function PlanAgain({ course }: { course: Course }) {
         );
       },
       error => {
+        if (!isMounted.current) return;
         setIsBusy(false);
         showToast(messages.failures[failureOf(error)]);
       },
