@@ -97,6 +97,8 @@ The alert is a help and can fail. The application says it before the first trip.
 
 ## Data and licenses
 
+The code is available under the [Apache License 2.0](LICENSE). Data, map style and fonts keep their own licenses:
+
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database License. The map cut was made from the [Protomaps](https://protomaps.com) daily build of 2026-12-22.
 - Timetables: open data of [Belo Horizonte](https://dados.pbh.gov.br) and [Porto Alegre](https://dadosabertos.poa.br), Creative Commons Attribution. They are not stored in this repository. The tests use an invented city.
 - Map style: Protomaps Basemaps, BSD-3-Clause.
