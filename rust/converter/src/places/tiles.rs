@@ -81,11 +81,13 @@ impl<'a> TileArchive<'a> {
                 self.visit(leaf, level + 1, tile)?;
                 continue;
             }
+            let packed = content(self.tiles, &entry).ok_or_else(damaged)?;
+            // Also finds the damage of the tiles that only the phone draws.
+            let raw = unzip(packed, MOST_TILE_BYTES)?;
             for number in entry.first..entry.first.saturating_add(entry.run) {
                 let id = tile_id(number).ok_or_else(damaged)?;
                 if id.zoom == self.most_zoom {
-                    let packed = content(self.tiles, &entry).ok_or_else(damaged)?;
-                    tile(id, &unzip(packed, MOST_TILE_BYTES)?)?;
+                    tile(id, &raw)?;
                 }
             }
         }

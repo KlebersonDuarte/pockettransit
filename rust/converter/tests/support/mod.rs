@@ -8,14 +8,12 @@ use flate2::write::GzEncoder;
 use transit_converter::config::City;
 use transit_converter::error::Result;
 use transit_converter::{Package, convert};
-use transit_core::day::Day;
 use transit_core::signature::SecretKey;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-pub fn today() -> Day {
-    Day::from_ymd(2026, 6, 1).unwrap()
-}
+/// 2026-06-01 09:00 in the village.
+pub const NOW: i64 = 1_780_315_200;
 
 pub fn signing_key() -> SecretKey {
     SecretKey::new("village", &"17".repeat(32)).unwrap()
@@ -26,6 +24,7 @@ pub struct Village {
     pub files: BTreeMap<String, Vec<u8>>,
     pub city: City,
     pub map: Vec<u8>,
+    pub now: i64,
     folder: tempfile::TempDir,
 }
 
@@ -45,7 +44,8 @@ impl Village {
         Self {
             files,
             city: City::read(&source.join("city.toml")).unwrap(),
-            map: map(),
+            map: map(&[]),
+            now: NOW,
             folder: tempfile::tempdir().unwrap(),
         }
     }
@@ -102,7 +102,7 @@ impl Village {
 
     pub fn convert_bytes(&self, timetable: &[u8]) -> Result<Package> {
         let (timetable, map) = self.write(timetable);
-        convert(&self.city, &timetable, &map, today())
+        convert(&self.city, &timetable, &map, self.now)
     }
 
     pub fn error(&self) -> String {
@@ -117,7 +117,9 @@ const ZOOM: u32 = 14;
 const EXTENT: f64 = 4_096.0;
 
 /// A map with one tile that covers the center of the village.
-fn map() -> Vec<u8> {
+///
+/// `far` is the content of the only tile of the whole world, when there is one.
+pub fn map(far: &[u8]) -> Vec<u8> {
     let (tile_x, tile_y) = position(-19.9, -43.9);
     let (x, y) = (tile_x.floor(), tile_y.floor());
     let at = |lat, lon| {
@@ -162,8 +164,15 @@ fn map() -> Vec<u8> {
     ]
     .concat();
     let tile = gzip(&tile);
+    let number = tile_number(x as u64, y as u64);
+    let (near, far_bytes) = (tile.len() as u64, far.len() as u64);
+    let columns = if far.is_empty() {
+        vec![1, number, 1, near, 1]
+    } else {
+        vec![2, 0, number, 1, 1, far_bytes, near, 1, 0]
+    };
     let mut directory = Vec::new();
-    for value in [1, tile_number(x as u64, y as u64), 1, tile.len() as u64, 1] {
+    for value in columns {
         varint(&mut directory, value);
     }
     let directory = gzip(&directory);
@@ -174,7 +183,7 @@ fn map() -> Vec<u8> {
         (127, directory.len() as u64),
         (tiles_start, 0),
         (tiles_start, 0),
-        (tiles_start, tile.len() as u64),
+        (tiles_start, near + far_bytes),
     ];
     for (start, length) in sections {
         bytes.extend_from_slice(&start.to_le_bytes());
@@ -184,6 +193,7 @@ fn map() -> Vec<u8> {
     bytes.extend_from_slice(&[1, 2, 2, 1, 0, ZOOM as u8]);
     bytes.resize(127, 0);
     bytes.extend_from_slice(&directory);
+    bytes.extend_from_slice(far);
     bytes.extend_from_slice(&tile);
     bytes
 }
@@ -213,7 +223,7 @@ fn tile_number(mut x: u64, mut y: u64) -> u64 {
     number
 }
 
-fn gzip(bytes: &[u8]) -> Vec<u8> {
+pub fn gzip(bytes: &[u8]) -> Vec<u8> {
     let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
     encoder.write_all(bytes).unwrap();
     encoder.finish().unwrap()

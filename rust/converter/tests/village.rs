@@ -5,12 +5,13 @@ use std::io::Cursor;
 use std::process::Command;
 
 use serde_json::Value;
-use support::{Village, signing_key, today};
+use support::{Village, gzip, map, signing_key};
 use transit_converter::config::City;
 use transit_converter::gtfs::table::Archive;
 use transit_converter::read_key;
 use transit_core::day::Day;
 use transit_core::places::{PlaceKind, Places};
+use transit_core::plan::{DayKind, HolidayTimetable, service_day};
 use transit_core::timetable::{Pattern, Timetable, Wheelchair};
 
 fn timetable(village: &Village) -> Timetable {
@@ -236,6 +237,88 @@ fn removes_a_stop_with_a_wrong_position() {
             .to_string()
             .contains("b Rua das Flores 20, in 10")
     );
+}
+
+#[test]
+fn estimates_a_stop_that_no_bus_reaches_in_time() {
+    let village = Village::new()
+        .replace(
+            "stops.txt",
+            "c,Escola,-19.900000,-43.890000",
+            "c,Escola,-19.900000,-43.884000",
+        )
+        .replace(
+            "stop_times.txt",
+            "slow,08:10:00,08:11:00",
+            "slow,08:00:00,08:00:00",
+        );
+    let times = times_of(&timetable(&village), "slow");
+    assert!(times[2].2);
+    let report = village.convert().unwrap().report.to_string();
+    assert!(report.contains("above 80 km/h, estimated: 1"), "{report}");
+}
+
+#[test]
+fn a_few_changed_trips_do_not_describe_a_holiday() {
+    let christmas = Day::from_ymd(2026, 12, 25).unwrap();
+    let kind = |rows: &str| {
+        let changed = format!("party,20260620,1\n{rows}");
+        let village = Village::new().replace("calendar_dates.txt", "party,20260620,1", &changed);
+        let missing = village.convert().unwrap().report.outlook;
+        let kind = service_day(&timetable(&village), christmas, HolidayTimetable::Sunday).1;
+        assert_eq!(
+            missing.holidays_without_information.contains(&christmas),
+            kind != DayKind::Regular
+        );
+        kind
+    };
+    assert_eq!(kind("party,20261225,1"), DayKind::HolidayAsSunday);
+    assert_eq!(kind("week,20261225,2\nsunday,20261225,1"), DayKind::Regular);
+}
+
+#[test]
+fn never_replaces_the_valid_timetable_with_a_future_one() {
+    let future = Village::new().replace("feed_info.txt", "20260101", "20260801");
+    assert!(future.error().contains("only starts on 2026-08-0"));
+
+    let two_periods = Village::new()
+        .replace("calendar.txt", "20261231", "20260630")
+        .replace(
+            "calendar.txt",
+            "never,0,0,0,0,0,0,0,20260101,20260630",
+            "never,1,1,1,1,1,0,0,20260715,20271231",
+        )
+        .replace("feed_info.txt", "20261231", "20271231")
+        .replace("trips.txt", "r1,sunday,night", "r1,never,night");
+    let info = timetable(&two_periods).info;
+    assert!(info.first_day < Day::from_ymd(2026, 2, 1).unwrap());
+    assert!(info.last_day < Day::from_ymd(2026, 7, 15).unwrap());
+}
+
+#[test]
+fn uses_the_date_of_the_city() {
+    let mut village = Village::new();
+    village.now = 1_782_865_800; // 2026-07-01 00:30 UTC
+    let first = village.convert().unwrap().manifest;
+    assert_eq!(first.created_on, "2026-06-30");
+    village.now += 60;
+    assert!(village.convert().unwrap().manifest.created_at > first.created_at);
+
+    village.city.time_zone = "America/Nowhere".into();
+    assert!(village.error().contains("time zone"));
+}
+
+#[test]
+fn finds_a_damaged_tile_that_only_the_phone_draws() {
+    let mut village = Village::new();
+    let far = gzip(b"");
+    village.map = map(&far);
+    assert!(village.convert().is_ok());
+    let mut damaged = far.clone();
+    let checksum = damaged.len() - 5;
+    damaged[checksum] ^= 1;
+    village.map = map(&damaged);
+    assert!(village.convert().is_err());
 }
 
 #[test]
@@ -548,7 +631,7 @@ fn the_command_tells_success_and_failure() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs();
-    let year = Day((current / 86_400) as i32).ymd().0.max(today().ymd().0);
+    let year = Day((current / 86_400) as i32).ymd().0.max(2026);
     for file in ["calendar.txt", "feed_info.txt"] {
         village = village.replace(file, "20261231", &format!("{}1231", year + 1));
     }

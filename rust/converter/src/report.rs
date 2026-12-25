@@ -16,6 +16,8 @@ pub struct TimetableReport {
     pub trips_cut: usize,
     /// Trips whose arrival was estimated because the source has no real duration.
     pub trips_impossible: usize,
+    /// Times in the middle of a trip that would need more than 80 km/h.
+    pub calls_impossible: usize,
     /// Meters per second of the usual trip.
     pub usual_speed: f64,
     pub ignored: BTreeMap<Problem, usize>,
@@ -195,6 +197,11 @@ impl fmt::Display for Report {
             "  Trips without a real duration, estimated at {:.1} km/h: {}",
             source.usual_speed * 3.6,
             source.trips_impossible,
+        )?;
+        writeln!(
+            formatter,
+            "  Times in the middle of a trip above 80 km/h, estimated: {}",
+            source.calls_impossible,
         )?;
         writeln!(
             formatter,

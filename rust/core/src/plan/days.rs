@@ -1,7 +1,6 @@
-use crate::day::{Day, national_holidays};
+use crate::day::{Day, is_national_holiday};
 use crate::timetable::Timetable;
 
-const SUNDAY: u8 = 6;
 const MOST_WEEKS: i32 = 60;
 
 /// Which timetable a person expects on a holiday that the city did not describe.
@@ -29,7 +28,7 @@ pub fn service_day(timetable: &Timetable, day: Day, choice: HolidayTimetable) ->
     let is_holiday = is_national_holiday(day);
     let is_valid = info.first_day <= day && day <= info.last_day;
     let weekday = if is_holiday && choice == HolidayTimetable::Sunday {
-        SUNDAY
+        Day::SUNDAY
     } else {
         day.weekday()
     };
@@ -40,10 +39,6 @@ pub fn service_day(timetable: &Timetable, day: Day, choice: HolidayTimetable) ->
         (true, true, HolidayTimetable::Weekday) => return (day, DayKind::HolidayAsWeekday),
     };
     (common_day(timetable, day, weekday).unwrap_or(day), kind)
-}
-
-fn is_national_holiday(day: Day) -> bool {
-    national_holidays(day.ymd().0).contains(&day)
 }
 
 /// Nearest valid date with the weekday and nothing special about it.

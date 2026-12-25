@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::day::Day;
+use crate::day::{Day, is_national_holiday};
 
 pub use check::overtakes;
 
@@ -85,19 +85,42 @@ impl Service {
         {
             return self.exceptions[found].1;
         }
+        self.usually_runs_on(day)
+    }
+
+    fn usually_runs_on(&self, day: Day) -> bool {
         self.first_day <= day && day <= self.last_day && self.weekdays >> day.weekday() & 1 == 1
     }
 }
 
 impl Timetable {
     /// Whether the source says something specific about the date, such as a holiday.
+    ///
+    /// One extra trip or a school line that stops does not describe a whole holiday.
     pub fn describes(&self, day: Day) -> bool {
-        self.services.iter().any(|service| {
+        let has_exceptions = self.services.iter().any(|service| {
             service
                 .exceptions
                 .binary_search_by_key(&day, |(date, _)| *date)
                 .is_ok()
-        })
+        });
+        has_exceptions
+            && (day.weekday() == Day::SUNDAY
+                || !is_national_holiday(day)
+                || self.replaces_most_trips(day))
+    }
+
+    fn replaces_most_trips(&self, day: Day) -> bool {
+        let trips = self.patterns.iter().flat_map(|pattern| &pattern.trips);
+        let (mut usual, mut removed) = (0, 0);
+        for trip in trips {
+            let service = &self.services[usize::from(trip.service)];
+            if service.usually_runs_on(day) {
+                usual += 1;
+                removed += usize::from(!service.runs_on(day));
+            }
+        }
+        2 * removed >= usual
     }
 
     /// Middle of the square kilometer with the most departures. The middle of the

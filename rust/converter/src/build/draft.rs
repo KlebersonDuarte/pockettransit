@@ -114,6 +114,7 @@ impl<'a> Drafts<'a> {
 
         let report = &mut self.report;
         report.trips_impossible += usize::from(times.is_impossible);
+        report.calls_impossible += times.replaced.len();
         for (position, (call, misplaced)) in calls.iter().zip(&drawing.misplaced).enumerate() {
             if *misplaced {
                 let line = &self.feed.lines[self.feed.trips[index].line];
@@ -123,7 +124,9 @@ impl<'a> Drafts<'a> {
                 lines.insert(line.short_name.clone());
             } else {
                 report.calls += 1;
-                let is_estimated = call.arrival.is_none() || times.is_impossible && position > 0;
+                let is_estimated = call.arrival.is_none()
+                    || times.is_impossible && position > 0
+                    || times.replaced.contains(&position);
                 report.calls_estimated += usize::from(is_estimated);
                 report.calls_approximate += usize::from(!is_estimated && call.approximate);
             }

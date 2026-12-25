@@ -37,6 +37,8 @@ impl Day {
         (year as i32, month as u32, day as u32)
     }
 
+    pub const SUNDAY: u8 = 6;
+
     /// Monday is 0 and Sunday is 6.
     pub fn weekday(self) -> u8 {
         (i64::from(self.0) + 3).rem_euclid(7) as u8
@@ -52,6 +54,10 @@ impl fmt::Display for Day {
         let (year, month, day) = self.ymd();
         write!(formatter, "{year:04}-{month:02}-{day:02}")
     }
+}
+
+pub fn is_national_holiday(day: Day) -> bool {
+    national_holidays(day.ymd().0).contains(&day)
 }
 
 /// National holidays of Brazil in date order.

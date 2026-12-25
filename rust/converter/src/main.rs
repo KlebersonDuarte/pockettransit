@@ -6,7 +6,6 @@ use clap::Parser;
 use transit_converter::config::City;
 use transit_converter::error::Result;
 use transit_converter::{convert, read_key};
-use transit_core::day::Day;
 
 /// Creates the package that a phone uses without internet.
 #[derive(Parser)]
@@ -45,7 +44,7 @@ fn main() -> ExitCode {
 fn run(arguments: &Arguments) -> Result<String> {
     let key = read_key(&arguments.key)?;
     let city = City::read(&arguments.city)?;
-    let package = convert(&city, &arguments.timetable, &arguments.map, today())?;
+    let package = convert(&city, &arguments.timetable, &arguments.map, now())?;
     package.save(&arguments.out.join(&city.id), &key)?;
     Ok(format!(
         "{}\nSigned with {}, whose public key is {}\n",
@@ -55,9 +54,8 @@ fn run(arguments: &Arguments) -> Result<String> {
     ))
 }
 
-fn today() -> Day {
-    let seconds = SystemTime::now()
+fn now() -> i64 {
+    SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_secs());
-    Day((seconds / 86_400) as i32)
+        .map_or(0, |elapsed| elapsed.as_secs() as i64)
 }

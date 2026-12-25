@@ -37,6 +37,8 @@ pub enum ConvertError {
     NoTrips,
     #[error("the timetable ended on {0}")]
     Expired(Day),
+    #[error("the timetable only starts on {0}, and it would replace the one that is valid now")]
+    NotStarted(Day),
     #[error("the map has no street or place inside the city")]
     NoPlaces,
     #[error("the manifest cannot be written: {0}")]

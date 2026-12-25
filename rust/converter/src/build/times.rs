@@ -4,12 +4,16 @@ use crate::gtfs::{Call, Problem};
 
 const TOP_SPEED: f64 = 80.0 / 3.6;
 const COMMON_SPEED: f64 = 18.0 / 3.6;
+/// Many sources write only whole minutes.
+const ROUNDING_SECONDS: u32 = 60;
 
 pub struct Times {
     pub departure: u32,
     pub profile: Profile,
     /// The source says that the bus arrives in no time.
     pub is_impossible: bool,
+    /// Stops whose time would need an impossible speed, and now follow the distance.
+    pub replaced: Vec<usize>,
 }
 
 fn is_possible(meters: f64, seconds: u32) -> bool {
@@ -44,10 +48,16 @@ pub fn times(calls: &[Call], distances: &[f64], usual_speed: f64) -> Result<Time
     let (departure, profile) = profile(calls, distances)?;
     let seconds = profile.last().map_or(0, |last| last.arrival);
     if is_possible(total(distances), seconds) {
+        let replaced = impossible_middle(calls, distances);
         return Ok(Times {
             departure,
-            profile,
+            profile: if replaced.is_empty() {
+                profile
+            } else {
+                without_times(calls, distances, &replaced)?
+            },
             is_impossible: false,
+            replaced,
         });
     }
     let profile = distances
@@ -58,7 +68,7 @@ pub fn times(calls: &[Call], distances: &[f64], usual_speed: f64) -> Result<Time
             StopTime {
                 arrival: time,
                 departure: time,
-                estimated: position > 0,
+                estimated: position > 0 || calls[0].approximate,
             }
         })
         .collect();
@@ -66,7 +76,46 @@ pub fn times(calls: &[Call], distances: &[f64], usual_speed: f64) -> Result<Time
         departure,
         profile,
         is_impossible: true,
+        replaced: Vec::new(),
     })
+}
+
+/// Stops between the first and the last that no bus reaches at the time of the source.
+fn impossible_middle(calls: &[Call], distances: &[f64]) -> Vec<usize> {
+    let reaches = |from: usize, to: usize| match (calls[from].departure, calls[to].arrival) {
+        (Some(start), Some(end)) => is_possible(
+            distances[to] - distances[from],
+            end.saturating_sub(start) + ROUNDING_SECONDS,
+        ),
+        _ => true,
+    };
+    let last = calls.len() - 1;
+    let mut kept = vec![0];
+    let mut replaced = Vec::new();
+    for position in (1..last).filter(|position| calls[*position].arrival.is_some()) {
+        if reaches(kept[kept.len() - 1], position) {
+            kept.push(position);
+        } else {
+            replaced.push(position);
+        }
+    }
+    while kept.len() > 1 && !reaches(kept[kept.len() - 1], last) {
+        replaced.extend(kept.pop());
+    }
+    replaced
+}
+
+fn without_times(
+    calls: &[Call],
+    distances: &[f64],
+    replaced: &[usize],
+) -> Result<Profile, Problem> {
+    let mut calls = calls.to_vec();
+    for position in replaced {
+        calls[*position].arrival = None;
+        calls[*position].departure = None;
+    }
+    Ok(profile(&calls, distances)?.1)
 }
 
 /// Departure of the trip and its times from there. Missing times follow the distance.
@@ -213,6 +262,40 @@ mod tests {
                 [(0, false), (200, true), (200, true), (2_000, true)]
             );
         }
+    }
+
+    #[test]
+    fn estimates_only_the_times_in_the_middle_that_are_impossible() {
+        let distances = [0.0, 960.0, 7_700.0, 9_600.0];
+        let frozen = [at(36_000), at(36_000), at(36_000), at(39_600)];
+        let found = times(&frozen, &distances, 5.0).unwrap();
+        assert!(!found.is_impossible);
+        assert_eq!(found.replaced, [2]);
+        assert_eq!(
+            arrivals(&found.profile),
+            [(0, false), (0, false), (2_808, true), (3_600, false)]
+        );
+
+        let late = [at(0), at(400), at(3_500), at(3_510)];
+        let distances = [0.0, 2_000.0, 4_000.0, 9_600.0];
+        let found = times(&late, &distances, 5.0).unwrap();
+        assert_eq!(found.replaced, [2]);
+        assert!(found.profile[2].estimated && !found.profile[1].estimated);
+    }
+
+    #[test]
+    fn keeps_times_rounded_to_the_minute() {
+        let calls = [at(0), at(0), at(60), at(60), at(120)];
+        let found = times(&calls, &[0.0, 400.0, 800.0, 1_200.0, 1_600.0], 5.0).unwrap();
+        assert!(found.replaced.is_empty());
+    }
+
+    #[test]
+    fn an_impossible_trip_can_also_have_an_approximate_departure() {
+        let mut calls = [at(0), at(0)];
+        calls[0].approximate = true;
+        let found = times(&calls, &[0.0, 10_000.0], 5.0).unwrap();
+        assert!(found.profile[0].estimated);
     }
 
     #[test]

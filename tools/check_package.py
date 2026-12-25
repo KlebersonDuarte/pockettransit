@@ -18,13 +18,14 @@ import zlib
 
 EPOCH = datetime.date(1970, 1, 1)
 TOP_SPEED = 80 / 3.6
+ROUNDING_SECONDS = 60
 SHORT_FORMS = {
     "pca": "praca",
     "av": "avenida",
     "rod": "rodovia",
-    "tv": "travessa",
-    "al": "alameda",
 }
+# At the end of a name, these are not short forms: "Santa Teresa - TV".
+SHORT_BEFORE_A_NAME = {"tv": "travessa", "al": "alameda"}
 
 
 class Reader:
@@ -211,6 +212,11 @@ def spelled(name):
     """A name without accents, capital letters, spaces, punctuation and short forms."""
     letters = unicodedata.normalize("NFD", name.lower())
     letters = "".join(letter for letter in letters if not unicodedata.combining(letter))
+    letters = re.sub(
+        r"(^|[-/]\s*)(tv|al)\b(?=[. ]+[a-z0-9])|\b(tv|al)(?=\.\s*[a-z0-9])",
+        lambda found: (found[1] or "") + SHORT_BEFORE_A_NAME[found[2] or found[3]],
+        letters,
+    )
     return "".join(SHORT_FORMS.get(word, word) for word in re.findall(r"[a-z0-9]+", letters))
 
 
@@ -231,7 +237,8 @@ def estimate_problems(calls, kept, stops, times, places):
     if 2 * meters <= TOP_SPEED * seconds_in_source:
         problems.append("replaced a possible duration")
     departure = seconds(kept[0]["departure_time"])
-    if departure is not None and times[0] != (departure, departure, False):
+    is_approximate = kept[0].get("timepoint") == "0"
+    if departure is not None and times[0] != (departure, departure, is_approximate):
         problems.append("departure")
     if not all(estimated for _, _, estimated in times[1:]):
         problems.append("estimate without a mark")
@@ -240,6 +247,38 @@ def estimate_problems(calls, kept, stops, times, places):
     if any(after[0] < before[1] for before, after in itertools.pairwise(times)):
         problems.append("time goes back")
     return problems
+
+
+def is_too_fast(call, other, stops, places):
+    """Whether the source needs an impossible speed between two calls, in straight lines."""
+    start, end = seconds(call["departure_time"]), seconds(other["arrival_time"])
+    if start is None or end is None:
+        return False
+    # The path is longer than the straight lines between the stops.
+    return 2 * straight_meters(stops, places) > TOP_SPEED * (end - start + ROUNDING_SECONDS)
+
+
+def could_replace(position, kept, stops, places):
+    """Whether the time of a stop makes no sense next to another time of the same trip."""
+    before = (
+        is_too_fast(kept[other], kept[position], stops[other : position + 1], places)
+        for other in range(position)
+    )
+    after = (
+        is_too_fast(kept[position], kept[other], stops[position : other + 1], places)
+        for other in range(position + 1, len(kept))
+    )
+    return any(before) or any(after)
+
+
+def fast_pieces(stops, times, places):
+    """Pieces between two times of the source that no bus can do."""
+    known = [index for index, (_, _, estimated) in enumerate(times) if not estimated]
+    return sum(
+        straight_meters(stops[one : other + 1], places)
+        > TOP_SPEED * (times[other][0] - times[one][1] + ROUNDING_SECONDS)
+        for one, other in itertools.pairwise(known)
+    )
 
 
 def compare(row, calls, days, package, misplaced, places):
@@ -262,6 +301,8 @@ def compare(row, calls, days, package, misplaced, places):
         duration = seconds(kept[-1]["arrival_time"]) - seconds(kept[0]["departure_time"])
         if straight_meters(stops, places) > TOP_SPEED * duration:
             problems.append("impossible duration")
+    if fast_pieces(stops, times, places):
+        problems.append("impossible piece")
     now = 0
     for position, (call, stop, (arrival, departure, estimated)) in enumerate(
         zip(kept, stops, times, strict=True)
@@ -273,7 +314,9 @@ def compare(row, calls, days, package, misplaced, places):
             if not estimated:
                 problems.append("missing time without a mark")
         elif (arrival, departure) != (source_arrival, source_departure):
-            problems.append(f"time of stop {position}")
+            is_middle = not first and not last
+            if not (estimated and is_middle and could_replace(position, kept, stops, places)):
+                problems.append(f"time of stop {position}")
         elif estimated != (call.get("timepoint") == "0"):
             problems.append("approximate mark")
         if not now <= arrival <= departure:
