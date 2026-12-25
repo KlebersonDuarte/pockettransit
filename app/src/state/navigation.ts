@@ -18,7 +18,8 @@ export type Screen =
   | { name: 'prepare'; option: TripOption; day: string }
   | { name: 'guide' }
   | { name: 'stop'; stop: number }
-  | { name: 'about' };
+  | { name: 'about' }
+  | { name: 'cities' };
 
 export type Navigation = {
   screens: Screen[];

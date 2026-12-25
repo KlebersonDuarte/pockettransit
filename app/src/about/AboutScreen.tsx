@@ -10,6 +10,7 @@ import {
   favorites,
   hasFavorites,
 } from '../favorites/favorites';
+import { go } from '../state/navigation';
 import { formatDate, formatSize } from '../text/format';
 import { type, useTheme } from '../theme/theme';
 import { FullScreen } from '../ui/FullScreen';
@@ -47,6 +48,12 @@ export function AboutScreen({ city }: { city: City }) {
           <Text style={[type.body, ink]}>
             {messages.spaceUsed(formatSize(totalBytes(manifest), language))}
           </Text>
+          <View style={styles.start}>
+            <TextButton
+              label={messages.changeCity}
+              onPress={() => go({ name: 'cities' })}
+            />
+          </View>
         </Section>
         <Section title={messages.aboutTitle}>
           <SourceLine
@@ -117,9 +124,9 @@ function SourceLine({ title, source }: { title: string; source: Source }) {
 function DeleteFavorites() {
   const { colors } = useTheme();
   const { messages } = useText();
-  const saved = favorites.use();
+  favorites.use();
   const [isAsking, setIsAsking] = useState(false);
-  if (!hasFavorites(saved)) return null;
+  if (!hasFavorites()) return null;
   if (!isAsking) {
     return (
       <View style={styles.start}>

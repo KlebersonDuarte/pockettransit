@@ -96,12 +96,14 @@ describe('location', () => {
     } as never);
 
   beforeEach(async () => {
-    navigation.set(current => ({
-      ...current,
-      to: STATION,
-      screens: [{ name: 'start' }, { name: 'search', field: 'from' }],
-    }));
     await start();
+    await act(async () =>
+      navigation.set(current => ({
+        ...current,
+        to: STATION,
+        screens: [{ name: 'start' }, { name: 'search', field: 'from' }],
+      })),
+    );
   });
 
   it('starts the trip from where the person is', async () => {

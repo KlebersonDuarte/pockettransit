@@ -31,7 +31,6 @@ let wake = () => {};
 beforeEach(() => {
   preparePhone();
   core.offerCity.mockResolvedValue(newer);
-  core.downloadCity.mockResolvedValue(changed);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
     const before = wake;
     wake = () => {
@@ -79,7 +78,7 @@ it('does not ask the server again and again', async () => {
 });
 
 it('installs the new timetable with one download', async () => {
-  let finish = (_: typeof open) => {};
+  let finish = () => {};
   core.downloadCity.mockReturnValue(
     new Promise(resolve => {
       finish = resolve;
@@ -95,7 +94,8 @@ it('installs the new timetable with one download', async () => {
   expect(screen.getByText('42% downloaded')).toBeOnTheScreen();
   expect(screen.getByText('Where to?')).toBeOnTheScreen();
 
-  await act(async () => finish(changed));
+  core.openCity.mockResolvedValue(changed);
+  await act(async () => finish());
   await settle();
   expect(core.downloadCity).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Timetable updated.')).toBeOnTheScreen();
@@ -104,7 +104,7 @@ it('installs the new timetable with one download', async () => {
 
 it('leaves the screens whose trips have other numbers now', async () => {
   await start();
-  let finish = (_: typeof open) => {};
+  let finish = () => {};
   core.downloadCity.mockReturnValue(
     new Promise(resolve => {
       finish = resolve;
@@ -119,7 +119,8 @@ it('leaves the screens whose trips have other numbers now', async () => {
     go({ name: 'trip', options: journeys[0], chosen: 0, day: '2026-06-10' }),
   );
   await settle();
-  await act(async () => finish(changed));
+  core.openCity.mockResolvedValue(changed);
+  await act(async () => finish());
   await settle();
   expect(navigation.get().screens.map(({ name }) => name)).toEqual([
     'start',

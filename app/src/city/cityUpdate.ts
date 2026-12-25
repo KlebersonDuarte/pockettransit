@@ -1,10 +1,15 @@
 import { cityMoment } from '../core/clock';
 import type { Failure, Offer } from '../core/transitCore';
-import { downloadCity, failureOf, offerCity } from '../core/transitCore';
+import {
+  downloadCity,
+  failureOf,
+  offerCity,
+  openCity,
+} from '../core/transitCore';
 import { forgetNumbers } from '../state/navigation';
 import { createStore } from '../state/store';
 import { forgetPlan } from '../trip/plan';
-import { cityState } from './cityState';
+import { cityDownload, cityState } from './cityState';
 
 const QUIET_MILLIS = 6 * 60 * 60 * 1000;
 
@@ -28,10 +33,30 @@ export function forgetLastCheck() {
 
 const isBusy = () => cityUpdate.get().status === 'downloading';
 
-async function askOffer(failure: Failure | null): Promise<CityUpdate> {
-  const offer = await offerCity();
+/** One download at a time, because they share the progress and the pause. */
+export function isChangingCity(): boolean {
+  const step = cityDownload.get()?.step;
+  return isBusy() || step === 'downloading' || step === 'opening';
+}
+
+export function forgetUpdate() {
+  cityUpdate.set({ status: 'none' });
+  forgetLastCheck();
+}
+
+function openName(): string | null {
   const state = cityState.get();
-  if (!offer.isUpdate || state.status !== 'ready') return { status: 'none' };
+  return state.status === 'ready' ? state.city.manifest.city : null;
+}
+
+async function askOffer(failure: Failure | null): Promise<CityUpdate> {
+  const name = openName();
+  if (!name) return { status: 'none' };
+  const offer = await offerCity(name);
+  const state = cityState.get();
+  if (!offer.isUpdate || state.status !== 'ready' || openName() !== name) {
+    return { status: 'none' };
+  }
   const { manifest, timeZone } = state.city;
   const today = cityMoment(timeZone, new Date()).day;
   return {
@@ -62,7 +87,8 @@ export async function checkUpdate() {
 /** Returns whether the city changed. */
 export async function startUpdate(): Promise<boolean> {
   const shown = cityUpdate.get();
-  if (shown.status !== 'offered') return false;
+  const name = openName();
+  if (shown.status !== 'offered' || !name || isChangingCity()) return false;
   cityUpdate.set({ status: 'downloading', percent: 0 });
   try {
     const latest = await askOffer(null);
@@ -74,11 +100,12 @@ export async function startUpdate(): Promise<boolean> {
       cityUpdate.set(latest);
       return false;
     }
-    const city = await downloadCity(percent =>
+    await downloadCity(name, percent =>
       cityUpdate.set(current =>
         current.status === 'downloading' ? { ...current, percent } : current,
       ),
     );
+    const city = await openCity(name);
     forgetPlan();
     forgetNumbers();
     cityState.set({ status: 'ready', city });

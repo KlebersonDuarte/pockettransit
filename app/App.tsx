@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DownloadScreen } from './src/city/DownloadScreen';
-import { cityState, startCity } from './src/city/cityState';
-import { loadFavorites } from './src/favorites/favorites';
+import { startCity } from './src/city/cities';
+import { cityState } from './src/city/cityState';
 import { Shell } from './src/Shell';
 import { useTheme } from './src/theme/theme';
 import { Toast } from './src/ui/toast';
@@ -14,7 +14,6 @@ export default function App() {
   const state = cityState.use();
 
   useEffect(() => {
-    loadFavorites();
     startCity();
   }, []);
 
@@ -29,7 +28,7 @@ export default function App() {
           }
         />
         {state.status === 'ready' ? (
-          <Shell city={state.city} />
+          <Shell key={state.city.manifest.city} city={state.city} />
         ) : (
           <DownloadScreen state={state} />
         )}

@@ -58,9 +58,12 @@ type Props = {
 };
 
 // Outlives the map, because Android creates it again when the text size changes.
-type MapView = { center: Position; zoom: number };
+type MapView = { city: string; center: Position; zoom: number };
 let lastView: MapView | null = null;
 let viewBeforeScene: MapView | null = null;
+
+const viewIn = (city: string, view: MapView | null) =>
+  view?.city === city ? { center: view.center, zoom: view.zoom } : null;
 
 export function CityMap(props: Props) {
   const { ref, city, scene, covered, onStop, onMove, onFail } = props;
@@ -71,7 +74,7 @@ export function CityMap(props: Props) {
   const map = useRef<MapRef>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [isLoaded, setIsLoaded] = useState(false);
-  const { area } = city.manifest;
+  const { area, city: cityName } = city.manifest;
 
   const mapStyle = useMemo(
     () => cityMapStyle(city.mapPath, scheme, language),
@@ -129,15 +132,25 @@ export function CityMap(props: Props) {
         padding: { top, right, bottom, left: 0 },
         duration,
       });
-    } else if (viewBeforeScene) {
+    } else if (viewIn(cityName, viewBeforeScene)) {
       camera.current?.easeTo({
-        ...viewBeforeScene,
+        ...viewIn(cityName, viewBeforeScene)!,
         padding: { top: 0, right: 0, bottom: 0, left: 0 },
         duration,
       });
       viewBeforeScene = null;
     }
-  }, [target, focus, top, right, bottom, isLoaded, size.width, duration]);
+  }, [
+    target,
+    focus,
+    top,
+    right,
+    bottom,
+    isLoaded,
+    size.width,
+    duration,
+    cityName,
+  ]);
 
   const outline = scheme === 'dark' ? '#1B071D' : RAIL_OUTLINE;
 
@@ -163,14 +176,18 @@ export function CityMap(props: Props) {
         onDidFailLoadingMap={onFail}
         onRegionDidChange={event => {
           const { center, zoom } = event.nativeEvent;
-          lastView = { center: [center[0], center[1]], zoom };
+          lastView = {
+            city: cityName,
+            center: [center[0], center[1]],
+            zoom,
+          };
           onMove();
         }}
       >
         <Camera
           ref={camera}
           initialViewState={
-            lastView ?? {
+            viewIn(cityName, lastView) ?? {
               center: [
                 (area.west + area.east) / 2,
                 (area.south + area.north) / 2,
