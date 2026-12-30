@@ -296,6 +296,15 @@ fn never_replaces_the_valid_timetable_with_a_future_one() {
 }
 
 #[test]
+fn an_isolated_date_does_not_revive_an_expired_timetable() {
+    let mut village = Village::new()
+        .replace("calendar.txt", "20261231", "20260531")
+        .replace("calendar_dates.txt", "party,20260620,1", "party,20261225,1");
+    village.now = 1_798_207_200; // 2026-12-25 12:00 UTC
+    assert!(village.error().contains("the timetable ended on"));
+}
+
+#[test]
 fn uses_the_date_of_the_city() {
     let mut village = Village::new();
     village.now = 1_782_865_800; // 2026-07-01 00:30 UTC

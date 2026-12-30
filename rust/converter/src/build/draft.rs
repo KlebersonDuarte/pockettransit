@@ -111,6 +111,7 @@ impl<'a> Drafts<'a> {
             calls,
             &drawing.distances,
             &drawing.straight,
+            &drawing.misplaced,
             self.report.usual_speed,
         )?;
         let (departure, profile) =

@@ -252,7 +252,8 @@ fn patterns(
 /// The period of today, or else the longest one. In a period, the city never stays many
 /// days without service.
 ///
-/// Sources keep isolated dates, such as a holiday, long after the end of the timetable.
+/// Sources keep isolated dates, such as a holiday, long after the end of the timetable, so a
+/// short period says nothing about today.
 fn valid_days(services: &[Service], feed: &Feed, today: Day) -> Result<(Day, Day)> {
     let mut days = BTreeSet::new();
     for service in services {
@@ -279,7 +280,8 @@ fn valid_days(services: &[Service], feed: &Feed, today: Day) -> Result<(Day, Day
     }
     let current = periods
         .iter()
-        .find(|(first, last)| *first <= today && today <= *last);
+        .find(|(first, last)| *first <= today && today <= *last)
+        .filter(|(first, last)| last.0 - first.0 >= LONGEST_GAP_DAYS);
     let longest = periods
         .iter()
         .rev()

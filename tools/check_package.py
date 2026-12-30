@@ -210,7 +210,7 @@ def source_calls(archive, wanted):
 
 def spelled(name):
     """A name without accents, capital letters, spaces, punctuation and short forms."""
-    letters = unicodedata.normalize("NFD", name.lower())
+    letters = unicodedata.normalize("NFD", name.lower().replace("_", " "))
     letters = "".join(letter for letter in letters if not unicodedata.combining(letter))
     letters = re.sub(
         r"(^|[-/]\s*)(tv|al)\b(?=[. ]+[a-z0-9])|\b(tv|al)(?=\.\s*[a-z0-9])",

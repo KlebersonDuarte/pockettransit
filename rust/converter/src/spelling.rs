@@ -118,15 +118,15 @@ impl Spelling {
             .enumerate()
             .map(|(index, word)| {
                 let is_start = index == 0 || !is_name(words.get(index - 1));
-                let starts_a_name =
-                    (is_start || word.ends_with('.')) && is_name(words.get(index + 1));
-                self.quiet_word(word, starts_a_name)
+                let is_followed = is_name(words.get(index + 1));
+                let starts_a_name = (is_start || word.ends_with('.')) && is_followed;
+                self.quiet_word(word, starts_a_name, is_followed)
             })
             .collect();
         quiet.join(" ")
     }
 
-    fn quiet_word(&self, word: &str, starts_a_name: bool) -> String {
+    fn quiet_word(&self, word: &str, starts_a_name: bool, is_followed: bool) -> String {
         let title = title_case(word);
         let bare = title.trim_end_matches('.');
         let long = ABBREVIATIONS.iter().find(|(short, _)| *short == bare);
@@ -137,7 +137,11 @@ impl Spelling {
             return (*long).to_owned();
         }
         if bare == "Via" || CONNECTORS.contains(&bare) {
-            return bare.to_lowercase();
+            return if is_followed {
+                bare.to_lowercase()
+            } else {
+                title
+            };
         }
         if bare == "Madrugao" {
             return "Madrugão".to_owned();
@@ -152,9 +156,11 @@ impl Spelling {
         if let Some((_, long)) = ABBREVIATIONS.iter().find(|(short, _)| *short == first) {
             words[0] = (*long).to_owned();
         }
-        let last = words.len() - 1;
+        let is_followed: Vec<bool> = (1..=words.len())
+            .map(|next| words.get(next).is_some_and(|word| word != "-"))
+            .collect();
         for (index, word) in words.iter_mut().enumerate().skip(1) {
-            if index < last && CONNECTORS.contains(&word.as_str()) {
+            if is_followed[index] && CONNECTORS.contains(&word.as_str()) {
                 *word = word.to_lowercase();
             } else if is_roman(word) {
                 *word = word.to_uppercase();
@@ -291,6 +297,10 @@ mod tests {
             ("Rodovia MG 010", "Rodovia MG 010"),
             ("Rodovia Um 48", "Rodovia Um, 48"),
             ("Estação Norte Plataforma E", "Estação Norte Plataforma E"),
+            (
+                "Estação Norte Plataforma E - Centro",
+                "Estação Norte Plataforma E - Centro",
+            ),
         ] {
             assert_eq!(spelling.address(source), expected, "{source}");
         }
@@ -338,6 +348,8 @@ mod tests {
             ("SAO PEDRO AL", "Sao Pedro AL"),
             ("CENTRO VIA AL. SANTOS", "Centro via Alameda Santos"),
             ("CENTRO/BAIRRO", "Centro / Bairro"),
+            ("NORTE PLATAFORMA E", "Norte Plataforma E"),
+            ("PLATAFORMA E - PARQUE E SUL", "Plataforma E - Parque e Sul"),
         ] {
             assert_eq!(spelling.route(source), expected, "{source}");
         }
