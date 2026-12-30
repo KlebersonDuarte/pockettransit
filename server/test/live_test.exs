@@ -162,6 +162,31 @@ defmodule PocketTransit.LiveTest do
     {:ok, _, %{"status" => "stale"}, _} = Phone.hear(phone, "source_status")
   end
 
+  test "a late copy of the source never moves a bus back", %{world: world} do
+    publish(world, [bus("1", %{lat: -19.85}), bus("2")])
+    {_, phone} = watch()
+    {:ok, _, %{"vehicles" => [_, _]}, phone} = Phone.hear(phone, "changes")
+
+    late = file([bus("1", %{at: now() - 95})], now() - 90)
+    Agent.update(world, &%{&1 | answer: {:ok, late}})
+    assert {:silence, phone} = Phone.hear(phone, "changes", 150)
+
+    mixed =
+      file([bus("1", %{at: now() - 95}), bus("2", %{lat: -19.86, at: now() + 1})], now() + 1)
+
+    Agent.update(world, &%{&1 | answer: {:ok, mixed}, clock: now() + 1})
+    {:ok, _, %{"vehicles" => [%{"vehicle" => "2"}]}, _} = Phone.hear(phone, "changes")
+
+    {%{"vehicles" => vehicles}, _} = watch()
+    assert %{"lat" => -19.85} = Enum.find(vehicles, &(&1["vehicle"] == "1"))
+  end
+
+  test "the same process gives the first positions and the changes", %{source: source} do
+    test = self()
+    Live.watch("vila", "10", fn answer -> send(test, {self(), answer}) end)
+    assert_received {^source, %{vehicles: []}}
+  end
+
   test "somebody who arrives does not hide a removal from the others", %{world: world} do
     publish(world, [bus("1"), bus("2", %{at: now() - 250})])
     {_, phone} = watch()
@@ -241,6 +266,13 @@ defmodule PocketTransit.LiveTest do
       assert {:closed, _} = phone |> Phone.write(large) |> Phone.hear("never")
     end)
 
+    pieces =
+      capture_log(fn ->
+        {_, phone} = watch()
+        assert {:closed, _} = phone |> Phone.write_pieces(3, 3_000) |> Phone.hear("never")
+      end)
+
+    refute pieces =~ "aaaa"
     assert {_, _} = watch()
   end
 
@@ -260,6 +292,12 @@ defmodule PocketTransit.LiveTest do
         {:ok, _, _, phone} = Phone.hear(phone, "phx_reply")
         Req.get!("http://127.0.0.1:4099/v1/cities/8207/manifest", retry: false)
         Req.get!("http://127.0.0.1:4099/8207", retry: false)
+
+        for query <- ["vsn=8207", "vsn=3.0.0-8207", "vsn[a]=8207", "vsn=2.0.0&a=8207", "8207=%ff"] do
+          address = "http://127.0.0.1:4099/live/websocket?" <> query
+          assert Req.get!(address, retry: false).status == 400
+        end
+
         phone |> Phone.write({:text, "8207"}) |> Phone.leave()
         {_, large} = watch("line:vila:8207")
         frame = {:text, String.duplicate("8207", 2_000)}

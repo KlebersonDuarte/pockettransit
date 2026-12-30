@@ -1,5 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AppState, Linking, PermissionsAndroid } from 'react-native';
+import {
+  AppState,
+  Linking,
+  PermissionsAndroid,
+  ScrollView,
+} from 'react-native';
 import type { PlanAnswer, RideDetails } from '../src/core/answers';
 import { courseOf, placesOnRail, pointOnPath } from '../src/guide/course';
 import type { TripUpdate } from '../src/guide/guideState';
@@ -326,4 +331,93 @@ it('puts stops and bus where they are', () => {
   expect(pointOnPath(path, 0)).toEqual(at(0));
   expect(pointOnPath(path, 0.625)).toEqual(at(2.5));
   expect(pointOnPath(path, 1)).toEqual(at(4));
+});
+
+it('says that the bus left only after it leaves, not during the walk', async () => {
+  const ride = option.steps.find(step => step.step === 'ride')!;
+  if (ride.step !== 'ride') throw new Error('no ride');
+  const walk = {
+    step: 'walk' as const,
+    from: null,
+    to: ride.from,
+    meters: 700,
+    seconds: 600,
+  };
+  const withWalk = {
+    ...option,
+    departure: ride.departure - 600,
+    steps: [walk, ride],
+  };
+  const openAt = async (second: number) => {
+    const midnight = Date.parse('2026-06-10T03:00:00Z');
+    jest.setSystemTime(new Date(midnight + second * 1000));
+    await start();
+    await act(async () => {
+      navigation.set(current => ({
+        ...current,
+        from: CENTER,
+        to: STATION,
+        screens: [
+          { name: 'start' },
+          { name: 'trip', options: [withWalk], chosen: 0, day },
+        ],
+      }));
+    });
+    await settle();
+  };
+  await openAt(ride.departure - 300);
+  expect(screen.queryByText(/already left/)).toBeNull();
+  await settle(6 * 60 * 1000);
+  expect(screen.getByText(/already left/)).toBeOnTheScreen();
+});
+
+it('keeps the trip when the location for another way comes too late', async () => {
+  let answer = (_: object) => {};
+  core.locate.mockReturnValue(
+    new Promise(resolve => {
+      answer = resolve as typeof answer;
+    }) as never,
+  );
+  await openRunning('riding', { isOffPath: true });
+  await press('Find another way from here');
+  await receive(JSON.stringify(updateAt('riding')));
+  await act(async () => answer({ lat: -19.9, lon: -43.9, accuracy: 10 }));
+  expect(core.endTrip).not.toHaveBeenCalled();
+  expect(guide.get()).not.toBeNull();
+});
+
+it('says that an estimated time is approximate during the trip', async () => {
+  const [ride] = course.rides;
+  const [first, ...others] = ride.stops;
+  const estimated = {
+    ...course,
+    isArrivalEstimated: true,
+    rides: [{ ...ride, stops: [{ ...first, isEstimated: true }, ...others] }],
+  };
+  core.currentTrip.mockResolvedValue({
+    course: JSON.stringify(estimated),
+    update: JSON.stringify(updateAt('start')),
+  });
+  await start();
+  expect(screen.getByText(/^about \d\d:\d\d, at /)).toBeOnTheScreen();
+  expect(screen.getByText(/^Expected arrival: about /)).toBeOnTheScreen();
+});
+
+it('brings the sign back into sight when it is time to get off', async () => {
+  const scrollTo = jest
+    .spyOn(
+      ScrollView.prototype as never as { scrollTo: () => void },
+      'scrollTo',
+    )
+    .mockImplementation(() => undefined);
+  await openRunning('riding');
+  scrollTo.mockClear();
+  await receive(JSON.stringify(updateAt('getOff')));
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 }));
+});
+
+it('ignores an update of a ride that this trip does not have', async () => {
+  await openRunning('riding');
+  await receive(JSON.stringify({ ...updateAt('riding'), ride: 7 }));
+  expect(guide.get()?.update?.ride).toBe(0);
 });

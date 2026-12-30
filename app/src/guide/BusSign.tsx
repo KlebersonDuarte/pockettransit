@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInRight,
@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { METAL, colorsFor, type } from '../theme/theme';
+import { NameText } from '../ui/NameText';
 
 const { stop, onStop, background } = colorsFor('light');
 const GLASS = colorsFor('dark').background;
@@ -52,8 +53,8 @@ export function BusSign({ title, detail, isLit = false }: Props) {
         entering={isLit ? FadeIn.duration(120) : FadeInRight.duration(320)}
         style={styles.words}
       >
-        <Text style={[type.sign, ink]}>{title}</Text>
-        {detail && <Text style={[type.strong, ink]}>{detail}</Text>}
+        <NameText style={[type.sign, ink]}>{title}</NameText>
+        {detail && <NameText style={[type.strong, ink]}>{detail}</NameText>}
       </Animated.View>
     </View>
   );

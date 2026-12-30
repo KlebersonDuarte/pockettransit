@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "lines": [],
+    "specialDays": [
+      {
+        "day": "2026-12-25",
+        "kind": "holidayAsSunday"
+      }
+    ],
+    "stop": {
+      "lat": -19.895,
+      "lon": -43.89,
+      "name": "Mirante",
+      "stop": 2
+    },
+    "wheelchair": null
+  },
+  "question": {
+    "ask": "departures",
+    "holiday": "sunday",
+    "moment": {
+      "day": "2026-12-25",
+      "second": 28000
+    },
+    "stop": 2
+  }
+}

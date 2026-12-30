@@ -1,6 +1,8 @@
 use std::path::Path;
 
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
+use transit_core::day::Day;
 use transit_core::timetable::Coordinate;
 
 use crate::error::{ConvertError, Result};
@@ -48,7 +50,19 @@ impl City {
         Ok(city)
     }
 
+    /// The date in the city, which can be another one in UTC.
+    pub fn day(&self, second: i64) -> Result<Day> {
+        Timestamp::from_second(second)
+            .and_then(|time| time.in_tz(&self.time_zone))
+            .ok()
+            .and_then(|time| {
+                Day::from_ymd(time.year().into(), time.month() as u32, time.day() as u32)
+            })
+            .ok_or_else(|| ConvertError::Configuration("the time zone does not exist".into()))
+    }
+
     fn check(&self) -> Result<()> {
+        self.day(0)?;
         let area = self.area;
         let problem = if self.id.is_empty()
             || !self

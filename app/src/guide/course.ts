@@ -1,8 +1,12 @@
 import type { Point, RideDetails, TripOption } from '../core/answers';
 import type { Spot } from '../state/navigation';
-import { ridesOf } from '../trip/journeys';
+import { estimatedEnds, ridesOf } from '../trip/journeys';
 
-export type CourseStop = Point & { name: string; second: number };
+export type CourseStop = Point & {
+  name: string;
+  second: number;
+  isEstimated: boolean;
+};
 
 export type CourseRide = {
   line: string;
@@ -20,6 +24,7 @@ export type Course = {
   rides: CourseRide[];
   destination: Point & { name: string };
   arrival: number;
+  isArrivalEstimated: boolean;
 };
 
 export function courseRides(
@@ -32,11 +37,12 @@ export function courseRides(
       line: ride.line.number,
       color: ride.line.color,
       headsign: ride.headsign || ride.line.name,
-      stops: stops.map(({ name, lat, lon, seconds }) => ({
+      stops: stops.map(({ name, lat, lon, seconds, isEstimated }) => ({
         name,
         lat,
         lon,
         second: ride.departure + seconds - stops[0].seconds,
+        isEstimated,
       })),
       path: path.length > 1 ? path : stops.map(({ lat, lon }) => [lon, lat]),
     };
@@ -62,6 +68,7 @@ export function courseOf(plan: Plan): Course {
     rides: courseRides(option, details),
     destination: place(to),
     arrival: option.arrival,
+    isArrivalEstimated: estimatedEnds(option).arrival,
   };
 }
 

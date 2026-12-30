@@ -4,7 +4,7 @@ import Animated, {
   FadeOut,
   LinearTransition,
 } from 'react-native-reanimated';
-import { cancelDownload, missingBytes } from '../core/transitCore';
+import { missingBytes } from '../core/transitCore';
 import { formatSize } from '../text/format';
 import { RAIL, type, useTheme } from '../theme/theme';
 import { FillingRail } from '../ui/FillingRail';
@@ -12,7 +12,7 @@ import { Row } from '../ui/Row';
 import { showToast } from '../ui/toast';
 import { TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
-import { cityUpdate, startUpdate } from './cityUpdate';
+import { cityUpdate, pauseDownload, startUpdate } from './cityUpdate';
 
 export function UpdateRow() {
   const { colors } = useTheme();
@@ -44,7 +44,7 @@ export function UpdateRow() {
       {update.status === 'downloading' && (
         <>
           <FillingRail isSmall percent={update.percent} />
-          <TextButton label={messages.pause} onPress={cancelDownload} />
+          <TextButton label={messages.pause} onPress={pauseDownload} />
         </>
       )}
       {update.status === 'offered' && (

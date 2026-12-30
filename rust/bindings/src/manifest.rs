@@ -4,7 +4,7 @@ use transit_core::signature::{TrustedKey, is_authentic};
 use crate::city::CoreError;
 
 /// The second key replaces the first one if it is ever lost.
-const TRUSTED_KEYS: [TrustedKey; 2] = [
+const TRUSTED_KEYS: &[TrustedKey] = &[
     (
         "2026-a",
         "8249a4950621f34bda80b6ce1b664b276dcd86f68288fc1069bacd7573179b09",
@@ -26,7 +26,7 @@ struct Envelope {
 /// Returns the description of a city only when somebody known signed it.
 #[uniffi::export]
 pub fn open_manifest(envelope: &str) -> Result<String, CoreError> {
-    open(envelope, &TRUSTED_KEYS)
+    open(envelope, TRUSTED_KEYS)
 }
 
 fn open(envelope: &str, trusted: &[TrustedKey]) -> Result<String, CoreError> {
@@ -87,9 +87,13 @@ mod tests {
 
     #[test]
     fn has_only_real_and_different_keys() {
-        let [(_, first), (_, second)] = TRUSTED_KEYS;
-        assert_ne!(first, second);
-        for (_, public) in TRUSTED_KEYS {
+        for (index, (id, public)) in TRUSTED_KEYS.iter().enumerate() {
+            let others = &TRUSTED_KEYS[..index];
+            assert!(
+                others
+                    .iter()
+                    .all(|other| other.0 != *id && other.1 != *public)
+            );
             assert_eq!(public.len(), 64);
             assert!(public.bytes().all(|digit| digit.is_ascii_hexdigit()));
         }

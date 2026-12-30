@@ -58,6 +58,8 @@ function receive(text: string) {
   if (!isRunning(state)) return;
   if (!text) return leave();
   const update: TripUpdate = JSON.parse(text);
+  // An answer about the trip before this one.
+  if (!state!.course.rides[update.ride]) return;
   const isArrival = update.events.some(
     event => event.event === 'over' && event.isArrival,
   );

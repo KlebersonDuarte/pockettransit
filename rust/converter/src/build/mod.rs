@@ -19,7 +19,7 @@ use draft::Drafts;
 
 const LONGEST_GAP_DAYS: i32 = 7;
 
-pub fn timetable(feed: &Feed, city: &City) -> Result<(Timetable, TimetableReport)> {
+pub fn timetable(feed: &Feed, city: &City, today: Day) -> Result<(Timetable, TimetableReport)> {
     let drafts = Drafts::new(feed);
     let mut report = drafts.report.clone();
     report.check_ignored(city.most_ignored_trips_percent)?;
@@ -40,7 +40,7 @@ pub fn timetable(feed: &Feed, city: &City) -> Result<(Timetable, TimetableReport
         .iter()
         .map(|agency| feed.agencies[*agency].clone())
         .collect();
-    let (first_day, last_day) = valid_days(&numbering.services, feed)?;
+    let (first_day, last_day) = valid_days(&numbering.services, feed, today)?;
 
     report.sequences = sequences;
     report.lines_without_trips = feed.lines.len() - lines.len();
@@ -249,10 +249,12 @@ fn patterns(
     Ok((patterns, sequences))
 }
 
-/// The longest period in which the city never stays many days without service.
+/// The period of today, or else the longest one. In a period, the city never stays many
+/// days without service.
 ///
-/// Sources keep isolated dates, such as a holiday, long after the end of the timetable.
-fn valid_days(services: &[Service], feed: &Feed) -> Result<(Day, Day)> {
+/// Sources keep isolated dates, such as a holiday, long after the end of the timetable, so a
+/// short period says nothing about today.
+fn valid_days(services: &[Service], feed: &Feed, today: Day) -> Result<(Day, Day)> {
     let mut days = BTreeSet::new();
     for service in services {
         let regular = service.first_day.0..=service.last_day.0;
@@ -264,22 +266,25 @@ fn valid_days(services: &[Service], feed: &Feed) -> Result<(Day, Day)> {
                 .filter(|day| service.runs_on(*day)),
         );
     }
-    let mut days = days.into_iter().filter(|day| {
-        feed.first_day.is_none_or(|first| first <= *day)
-            && feed.last_day.is_none_or(|last| *day <= last)
-    });
-    let first = days.next().ok_or(ConvertError::NoTrips)?;
-    let mut longest = (first, first);
-    let mut current = (first, first);
+    let mut periods: Vec<(Day, Day)> = Vec::new();
     for day in days {
-        if day.0 - current.1.0 > LONGEST_GAP_DAYS {
-            current = (day, day);
-        } else {
-            current.1 = day;
+        if feed.first_day.is_some_and(|first| day < first)
+            || feed.last_day.is_some_and(|last| last < day)
+        {
+            continue;
         }
-        if current.1.0 - current.0.0 > longest.1.0 - longest.0.0 {
-            longest = current;
+        match periods.last_mut() {
+            Some((_, last)) if day.0 - last.0 <= LONGEST_GAP_DAYS => *last = day,
+            _ => periods.push((day, day)),
         }
     }
-    Ok(longest)
+    let current = periods
+        .iter()
+        .find(|(first, last)| *first <= today && today <= *last)
+        .filter(|(first, last)| last.0 - first.0 >= LONGEST_GAP_DAYS);
+    let longest = periods
+        .iter()
+        .rev()
+        .max_by_key(|(first, last)| last.0 - first.0);
+    current.or(longest).copied().ok_or(ConvertError::NoTrips)
 }

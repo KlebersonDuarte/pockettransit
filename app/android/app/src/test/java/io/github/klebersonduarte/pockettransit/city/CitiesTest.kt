@@ -2,6 +2,7 @@ package io.github.klebersonduarte.pockettransit.city
 
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -62,6 +63,15 @@ class CitiesTest {
     }
 
     @Test
+    fun `chooses the same city again without writing`() {
+        install("vila")
+        cities.choose("vila")
+        File(folder.root, "city.part").mkdir()
+        cities.choose("vila")
+        assertEquals("vila", cities.chosen())
+    }
+
+    @Test
     fun `opens another city when the chosen one is gone`() {
         install("aldeia")
         install("vila")
@@ -103,6 +113,19 @@ class CitiesTest {
         assertEquals("vila", cities.find("vila").manifest.city)
         cities.delete("aldeia")
         assertEquals(listOf("vila"), names())
+    }
+
+    @Test
+    fun `protects the open city also when the phone is full`() {
+        install("aldeia")
+        install("vila")
+        cities.choose("aldeia")
+        File(folder.root, "city.part").mkdir()
+        assertThrows(IOException::class.java) { cities.choose("vila") }
+        isTripRunning = true
+        assertEquals("vila", cities.find("vila").manifest.city)
+        assertThrows(CityFailure.TripRunning::class.java) { cities.find("aldeia") }
+        assertThrows(CityFailure.TripRunning::class.java) { cities.delete("vila") }
     }
 
     @Test

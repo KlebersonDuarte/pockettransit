@@ -213,6 +213,37 @@ it('never changes the city of who went on using the app', async () => {
   ).toBeOnTheScreen();
 });
 
+it('deletes the favorites even without a city', async () => {
+  core.writeNote(
+    'favorites',
+    JSON.stringify({ version: 2, cities: { vila: { home: CENTER } } }),
+  );
+  core.installedCities.mockResolvedValue([]);
+  await start();
+  await press('Delete favorites');
+  await press('Delete');
+  expect(screen.queryByText(/^Delete everything saved/)).toBeNull();
+  expect(core.readNote('favorites')).toBeNull();
+  expect(screen.queryByText('Delete favorites')).toBeNull();
+});
+
+it('asks once about a city touched twice', async () => {
+  await start();
+  await openCities();
+  let answer = (_: typeof offer) => {};
+  core.offerCity.mockReturnValue(
+    new Promise(resolve => {
+      answer = resolve;
+    }),
+  );
+  await press('Aldeia Inventada');
+  await press('Aldeia Inventada');
+  const askedCities = core.offerCity.mock.calls.map(([name]) => name);
+  expect(askedCities.filter(name => name === 'aldeia')).toHaveLength(1);
+  await act(async () => answer(offerOf(...HAMLET)));
+  expect(screen.getByText('Download 10.0 MB')).toBeOnTheScreen();
+});
+
 it('does one download at a time', async () => {
   core.offerCity.mockImplementation(async name =>
     name === 'vila'

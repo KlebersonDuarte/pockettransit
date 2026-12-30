@@ -58,6 +58,16 @@ export function dayOf(second: number, day: string): string {
   return plusDays(day, Math.floor(second / DAY_SECONDS));
 }
 
+/** A person who trusts an approximate time to the minute can miss the bus. */
+export const marked = (time: string, isEstimated: boolean) =>
+  isEstimated ? `~${time}` : time;
+
+export const spoken = (
+  time: string,
+  isEstimated: boolean,
+  messages: Messages,
+) => (isEstimated ? messages.aboutTime(time) : time);
+
 /** Names the day only when it is not the one that the person already sees. */
 export function formatTime(
   second: number,

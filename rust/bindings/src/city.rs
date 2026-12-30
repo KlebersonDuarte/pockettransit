@@ -127,10 +127,10 @@ impl City {
                 if usize::from(stop) >= timetable.stops.len() {
                     return Err(wrong("unknown stop"));
                 }
-                let lines =
+                let found =
                     self.planner
                         .departures(stop, moment.day, moment.second, holiday.into());
-                text(&DeparturesAnswer::new(timetable, stop, lines))
+                text(&DeparturesAnswer::new(timetable, stop, found))
             }
             Question::Coming {
                 pattern,

@@ -9,10 +9,14 @@ defmodule PocketTransit.Live do
 
   def topic(city, line), do: "line:#{city}:#{line}"
 
-  @doc "Counts the calling process as somebody who watches the line until it ends."
-  def watch(city, line) do
+  @doc """
+  Counts the calling process as somebody who watches the line until it ends.
+
+  The source itself gives the first positions, so that they never arrive after a newer change.
+  """
+  def watch(city, line, give) do
     {:ok, _} = Registry.register(Watchers, city, line)
-    Source.snapshot(city, line)
+    Source.snapshot(city, line, give)
   end
 
   def watched_lines(city) do

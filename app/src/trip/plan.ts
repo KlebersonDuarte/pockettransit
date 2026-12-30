@@ -1,9 +1,12 @@
 import type { Holiday, Moment, PlanAnswer, Point } from '../core/answers';
 import { cityMoment, secondsBetween } from '../core/clock';
 import type { Failure } from '../core/transitCore';
-import { failureOf, planTrip } from '../core/transitCore';
+import { failureOf, locate, planTrip } from '../core/transitCore';
+import { lastingSpot } from '../favorites/lasting';
 import type { Navigation, Spot, TimeChoice } from '../state/navigation';
+import { currentScreen, moveEnd, navigation } from '../state/navigation';
 import { createStore } from '../state/store';
+import type { Messages } from '../text/messages';
 
 const FRESH_SECONDS = 120;
 const SAME_PLACE_METERS = 25;
@@ -76,4 +79,32 @@ export async function calculate(search: Search, timeZone: string) {
       plan.set({ ...base, answer: null, failure: failureOf(error) });
     }
   }
+}
+
+let isLocating = false;
+
+/**
+ * "My location" is another place after a while, so an old plan asks for it again.
+ * The known place answers first, because finding the person can take long.
+ */
+export async function renew(
+  search: Search,
+  timeZone: string,
+  messages: Messages,
+) {
+  const field = search.from.isHere ? 'from' : search.to.isHere ? 'to' : null;
+  const isLookedAt = () => currentScreen(navigation.get()).name === 'ways';
+  if (field && !isLookedAt()) return;
+  calculate(search, timeZone);
+  if (!field || isLocating) return;
+  isLocating = true;
+  const before = search[field];
+  const spot = await locate().then(
+    ({ lat, lon }): Spot =>
+      isSamePlace(before, { lat, lon }) ? before : { ...before, lat, lon },
+    () => lastingSpot(before, messages),
+  );
+  isLocating = false;
+  const isWanted = navigation.get()[field] === before && isLookedAt();
+  if (isWanted && spot !== before) moveEnd(field, spot);
 }

@@ -19,7 +19,7 @@ import { currentScreen, goToStart, navigation } from '../state/navigation';
 import { createStore } from '../state/store';
 import { forgetPlan } from '../trip/plan';
 import { cityDownload, cityState } from './cityState';
-import { forgetUpdate, isChangingCity } from './cityUpdate';
+import { forgetUpdate, isChangingCity, offerAgain } from './cityUpdate';
 
 export type KnownCities = {
   installed: InstalledCity[];
@@ -112,10 +112,13 @@ async function showCity(name: string) {
   }
 }
 
+let lastAsked = 0;
+
 /** Finds out what there is to download. */
 async function askCity(name: string, previous: Failure | null = null) {
+  const turn = ++lastAsked;
   cityDownload.set({ city: name, step: 'checking' });
-  const isWanted = () => cityDownload.get()?.city === name;
+  const isWanted = () => turn === lastAsked && isChecking(name);
   try {
     const offer = await offerCity(name);
     if (!isWanted()) return;
@@ -126,12 +129,17 @@ async function askCity(name: string, previous: Failure | null = null) {
   }
 }
 
+function isChecking(name: string): boolean {
+  const current = cityDownload.get();
+  return current?.city === name && current.step === 'checking';
+}
+
 /** Returns false when another download has to end first. */
 export function chooseCity(name: string): boolean {
   if (isChangingCity()) return false;
   if (name === openName()) goToStart();
   else if (isInstalled(name)) showCity(name);
-  else askCity(name);
+  else if (!isChecking(name)) askCity(name);
   return true;
 }
 
@@ -154,6 +162,11 @@ export async function startDownload(): Promise<boolean> {
   const { city, offer } = asked;
   cityDownload.set({ city, step: 'downloading', offer, percent: 0 });
   try {
+    const latest = await offerAgain(city, offer);
+    if (latest) {
+      cityDownload.set({ city, step: 'offered', offer: latest, failure: null });
+      return false;
+    }
     await downloadCity(city, percent =>
       cityDownload.set(current =>
         current?.step === 'downloading' ? { ...current, percent } : current,

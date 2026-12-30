@@ -1,0 +1,34 @@
+{
+  "libappmodules.so": ["react-native"],
+  "libc++_shared.so": ["LLVM libc++"],
+  "libfbjni.so": ["com.facebook.fbjni:fbjni"],
+  "libhermestooling.so": ["com.facebook.react:react-android"],
+  "libhermesvm.so": ["com.facebook.hermes:hermes-android", "LLVM libc++"],
+  "libimagepipeline.so": ["com.facebook.fresco:imagepipeline-native"],
+  "libjnidispatch.so": ["net.java.dev.jna:jna", "libffi"],
+  "libjsi.so": ["com.facebook.react:react-android"],
+  "libmaplibre.so": [
+    "org.maplibre.gl:android-sdk-opengl",
+    "HarfBuzz",
+    "MapLibre Tile",
+    "nunicode",
+    "PMTiles",
+    "unordered_dense"
+  ],
+  "libnative-filters.so": ["com.facebook.fresco:nativeimagefilters"],
+  "libnative-imagetranscoder.so": ["com.facebook.fresco:nativeimagetranscoder", "libjpeg-turbo"],
+  "libreact_codegen_rnsvg.so": ["react-native-svg"],
+  "libreact_codegen_safeareacontext.so": ["react-native-safe-area-context"],
+  "libreactnative.so": [
+    "com.facebook.react:react-android",
+    "Boost",
+    "double-conversion",
+    "fast_float",
+    "fmt",
+    "Folly",
+    "glog"
+  ],
+  "libreanimated.so": ["react-native-reanimated"],
+  "libtransit_core_ffi.so": ["Rust standard library", "uniffi_core"],
+  "libworklets.so": ["react-native-worklets"]
+}

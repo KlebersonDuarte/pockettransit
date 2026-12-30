@@ -9,29 +9,19 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import type {
-  Moment,
-  NoPlanReason,
-  SpecialDay,
-  TripOption,
-} from '../core/answers';
+import type { Moment, NoPlanReason, TripOption } from '../core/answers';
 import { secondsBetween } from '../core/clock';
 import type { City } from '../core/transitCore';
 import type { Navigation, Spot } from '../state/navigation';
+import { go, goToStart, navigation, swapEnds } from '../state/navigation';
 import {
-  chooseHoliday,
-  go,
-  goToStart,
-  navigation,
-  swapEnds,
-} from '../state/navigation';
-import {
-  formatDate,
   formatDay,
   formatDistance,
   formatDuration,
   formatTime,
   dayOf,
+  marked,
+  spoken,
 } from '../text/format';
 import { RAIL, type, useTheme } from '../theme/theme';
 import { Panel } from '../ui/Panel';
@@ -42,13 +32,23 @@ import { Handrail } from './Handrail';
 import type { OptionsAnswer } from './journeys';
 import {
   durationOf,
-  isEstimated,
+  estimatedEnds,
   piecesOf,
   remarksOf,
   stillPossible,
 } from './journeys';
 import type { Plan } from './plan';
-import { calculate, isOld, isSamePlace, keyOf, plan, searchOf } from './plan';
+import { Notices } from './Notices';
+import {
+  calculate,
+  isOld,
+  isSamePlace,
+  keyOf,
+  plan,
+  renew,
+  searchOf,
+} from './plan';
+import { NameText } from '../ui/NameText';
 
 const FIRST_WAYS = 5;
 const NEXT_TIMES = 3;
@@ -57,6 +57,7 @@ const LONGEST_WALK_SECONDS = 3600;
 type Props = { city: City; now: Moment };
 
 export function WaysPanel({ city, now }: Props) {
+  const { messages } = useText();
   const state = navigation.use();
   const current = plan.use();
   const search = searchOf(state);
@@ -66,8 +67,9 @@ export function WaysPanel({ city, now }: Props) {
 
   useEffect(() => {
     if (!search || isSame) return;
-    if (!isCurrent || isOld(current!, search, now)) {
-      calculate(search, city.timeZone);
+    if (!isCurrent) calculate(search, city.timeZone);
+    else if (isOld(current!, search, now)) {
+      renew(search, city.timeZone, messages);
     }
   });
 
@@ -141,12 +143,12 @@ function End({ field, spot }: { field: 'from' | 'to'; spot: Spot | null }) {
       <Text style={[type.small, styles.endLabel, { color: colors.quiet }]}>
         {messages[field]}
       </Text>
-      <Text
+      <NameText
         numberOfLines={2}
         style={[type.strong, styles.grow, { color: colors.text }]}
       >
-        {spot?.name}
-      </Text>
+        {spot?.name ?? ''}
+      </NameText>
     </Touch>
   );
 }
@@ -330,7 +332,12 @@ function Ways({ answer, city, current, now }: WaysProps) {
   }
   return (
     <>
-      <Notices answer={answer} city={city} now={now} />
+      <Notices
+        specialDays={answer.specialDays}
+        isOutsideWindow={answer.isOutsideWindow}
+        lastDay={city.manifest.lastDay}
+        now={now}
+      />
       {shown.map((options, index) => (
         <WayCard
           key={options[0].steps
@@ -363,52 +370,6 @@ function Ways({ answer, city, current, now }: WaysProps) {
   );
 }
 
-type NoticesProps = { answer: OptionsAnswer; city: City; now: Moment };
-
-function Notices({ answer, city, now }: NoticesProps) {
-  const { colors } = useTheme();
-  const { language, messages } = useText();
-  const has = (kind: SpecialDay['kind']) =>
-    answer.specialDays.find(special => special.kind === kind);
-  const asSunday = has('holidayAsSunday');
-  const asWeekday = has('holidayAsWeekday');
-  const outside = has('outsideTimetable');
-  const nameOf = (day: string) => {
-    const name = formatDay(day, now.day, messages);
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  };
-  const lines: string[] = [];
-  if (answer.isOutsideWindow) lines.push(messages.outsideWindow);
-  if (asSunday) lines.push(messages.holidayAsSunday(nameOf(asSunday.day)));
-  if (asWeekday) lines.push(messages.holidayAsWeekday(nameOf(asWeekday.day)));
-  if (outside) {
-    const { lastDay } = city.manifest;
-    lines.push(messages.outsideTimetable(formatDate(lastDay, language)));
-  }
-  if (!lines.length) return null;
-  return (
-    <View style={[styles.notice, { backgroundColor: colors.background }]}>
-      {lines.map(line => (
-        <Text key={line} style={[type.body, { color: colors.text }]}>
-          {line}
-        </Text>
-      ))}
-      {asSunday && (
-        <TextButton
-          label={messages.useWeekday}
-          onPress={() => chooseHoliday('weekday')}
-        />
-      )}
-      {asWeekday && (
-        <TextButton
-          label={messages.useSunday}
-          onPress={() => chooseHoliday('sunday')}
-        />
-      )}
-    </View>
-  );
-}
-
 type WayCardProps = {
   index: number;
   options: TripOption[];
@@ -423,14 +384,16 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const [first, ...others] = options;
   const pieces = useMemo(() => piecesOf(first), [first]);
   const delay = Math.min(index, 5) * 60;
-  const about = isEstimated(first) ? '~' : '';
+  const about = estimatedEnds(first);
   const firstDay = dayOf(first.departure, day);
   const write = (second: number) =>
     formatTime(second, day, today, messages, firstDay);
   const departure = formatTime(first.departure, day, today, messages, day);
   const next = others
     .slice(0, NEXT_TIMES)
-    .map(option => write(option.departure));
+    .map(option =>
+      marked(write(option.departure), estimatedEnds(option).departure),
+    );
   const duration = formatDuration(durationOf(first), messages);
   const details = [
     messages.transfers(first.transfers),
@@ -440,7 +403,11 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const lines = pieces.flatMap(piece =>
     piece.kind === 'ride' ? [piece.ride.line.number] : [],
   );
-  const times = messages.between(`${about}${departure}`, write(first.arrival));
+  const arrival = write(first.arrival);
+  const times = messages.between(
+    marked(departure, about.departure),
+    marked(arrival, about.arrival),
+  );
 
   return (
     <Animated.View entering={FadeInDown.duration(260).delay(delay)}>
@@ -448,7 +415,10 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
         accessibilityLabel={[
           duration,
           remark,
-          times.replace('~', ''),
+          messages.between(
+            spoken(departure, about.departure, messages),
+            spoken(arrival, about.arrival, messages),
+          ),
           lines.join(', '),
           ...details,
         ]
@@ -498,7 +468,6 @@ const styles = StyleSheet.create({
   calculating: { gap: 14, paddingVertical: 20 },
   waitingRail: { height: 12, borderRadius: 6, backgroundColor: RAIL },
   noWay: { gap: 14 },
-  notice: { borderRadius: 14, padding: 14, gap: 10 },
   card: {
     borderWidth: 1.5,
     borderRadius: 18,

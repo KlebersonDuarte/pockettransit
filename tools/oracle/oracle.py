@@ -5,6 +5,7 @@ and shares no code with the Rust core, which uses RAPTOR.
 """
 
 import argparse
+import collections
 import datetime
 import math
 import pathlib
@@ -69,10 +70,7 @@ class City:
     def __init__(self, timetable, package):
         archive = zipfile.ZipFile(timetable)
         self.first, self.last, self.trips = read_package(timetable_of(package))
-        self.described = {
-            (datetime.datetime.strptime(row["date"], "%Y%m%d").date() - EPOCH).days
-            for row in table(archive, "calendar_dates.txt")
-        }
+        self.described = self.find_described(archive)
         used = {stop for trip in self.trips.values() for stop, _, _ in trip[3]}
         rows = [row for row in table(archive, "stops.txt") if row["stop_id"] in used]
         self.names = [row["stop_id"] for row in rows]
@@ -81,6 +79,36 @@ class City:
         self.lons = millionths([float(row["stop_lon"]) for row in rows])
         self.links = self.find_links()
         self.rows, self.services = self.find_connections()
+
+    def find_described(self, archive):
+        """Dates with exceptions. On a holiday, they must stop half of the usual trips."""
+        changes = {}
+        for row in table(archive, "calendar_dates.txt"):
+            date = datetime.datetime.strptime(row["date"], "%Y%m%d").date()
+            changes.setdefault((date - EPOCH).days, []).append(row)
+        usual = {row["service_id"]: row for row in table(archive, "calendar.txt")}
+        trips = collections.Counter(
+            row["service_id"]
+            for row in table(archive, "trips.txt")
+            if row["trip_id"] in self.trips
+        )
+
+        def is_described(day, rows):
+            date = EPOCH + datetime.timedelta(day)
+            if date.weekday() == 6 or not is_holiday(date):
+                return True
+            name, text = date.strftime("%A").lower(), date.strftime("%Y%m%d")
+            running = {
+                service
+                for service, row in usual.items()
+                if row[name] == "1" and row["start_date"] <= text <= row["end_date"]
+            }
+            stopped = {row["service_id"] for row in rows if row["exception_type"] == "2"}
+            return 2 * sum(trips[one] for one in running & stopped) >= sum(
+                trips[one] for one in running
+            )
+
+        return {day for day, rows in changes.items() if is_described(day, rows)}
 
     def find_links(self):
         starts, others, seconds = [0], [], []

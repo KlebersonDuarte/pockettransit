@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from 'react-native';
 import type { Failure } from '../core/transitCore';
-import { cancelDownload, missingBytes } from '../core/transitCore';
+import { missingBytes } from '../core/transitCore';
 import { formatSize } from '../text/format';
 import { RAIL, type, useTheme } from '../theme/theme';
 import { FillingRail } from '../ui/FillingRail';
@@ -10,6 +10,7 @@ import { TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
 import { chooseCity, startDownload } from './cities';
 import type { CityDownload } from './cityState';
+import { pauseDownload } from './cityUpdate';
 
 type Props = { download: CityDownload; isSmall?: boolean };
 
@@ -46,7 +47,7 @@ export function CityOffer({ download, isSmall }: Props) {
     return (
       <>
         <FillingRail isSmall={isSmall} percent={download.percent} />
-        <TextButton label={messages.pause} onPress={cancelDownload} />
+        <TextButton label={messages.pause} onPress={pauseDownload} />
       </>
     );
   }

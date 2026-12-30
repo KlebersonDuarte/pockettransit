@@ -2,12 +2,18 @@ import { StyleSheet, Text } from 'react-native';
 import { type, useTheme } from '../theme/theme';
 import { Touch } from './Touch';
 
-type ChipProps = { label: string; isOn: boolean; onPress: () => void };
+type ChipProps = {
+  label: string;
+  spokenLabel?: string;
+  isOn: boolean;
+  onPress: () => void;
+};
 
-export function Chip({ label, isOn, onPress }: ChipProps) {
+export function Chip({ label, spokenLabel, isOn, onPress }: ChipProps) {
   const { colors } = useTheme();
   return (
     <Touch
+      accessibilityLabel={spokenLabel}
       accessibilityState={{ selected: isOn }}
       onPress={onPress}
       style={[

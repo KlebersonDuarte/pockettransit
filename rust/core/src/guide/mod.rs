@@ -33,6 +33,8 @@ const FORGET_START_SECONDS: i64 = 30;
 const OFF_PATH_SECONDS: i64 = 120;
 const SETTLE_SECONDS: i64 = 45;
 const END_SECONDS: i64 = 30 * 60;
+const LONGEST_WAIT_SECONDS: i64 = 2 * 60 * 60;
+const LAST_SECONDS: i64 = 30;
 
 /// Seconds are counted from the midnight that starts the day of the trip.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,6 +161,7 @@ struct Estimate {
     ride: usize,
     stage: Stage,
     along: f64,
+    seconds_left: i64,
 }
 
 impl Progress {
@@ -243,7 +246,8 @@ impl Guide {
         } else if second - self.progress.last_second > SILENT_SECONDS {
             let estimate = self.estimate(second);
             let track = &self.tracks[estimate.ride];
-            let is_close = estimate.stage == Stage::OnBus && is_time(track, estimate.along);
+            let is_close = estimate.stage == Stage::OnBus
+                && (is_time(track, estimate.along) || estimate.seconds_left <= LAST_SECONDS);
             let is_new = estimate.ride >= self.progress.estimated_alerts;
             let was_alerted =
                 estimate.ride == self.progress.ride && self.progress.alerted_at.is_some();
@@ -260,7 +264,10 @@ impl Guide {
 
     pub fn view(&self, second: i64) -> View {
         let progress = &self.progress;
-        let is_estimated = self.is_lost(second);
+        let is_silent = second - progress.last_second > SILENT_SECONDS;
+        // The alert can belong to a part of the trip that comes after the known one.
+        let known = progress.ride + usize::from(progress.stage != Stage::ToStop);
+        let is_estimated = self.is_lost(second) || (is_silent && progress.estimated_alerts > known);
         let shown = if is_estimated {
             self.estimate(second)
         } else {
@@ -268,6 +275,7 @@ impl Guide {
                 ride: progress.ride,
                 stage: progress.stage,
                 along: progress.along,
+                seconds_left: 0,
             }
         };
         let track = &self.tracks[shown.ride];
@@ -288,7 +296,6 @@ impl Guide {
                 .last_position
                 .map(|position| track.meters_to(position, target)),
         };
-        let is_silent = second - progress.last_second > SILENT_SECONDS;
         let was_alerted = (shown.ride == progress.ride && progress.alerted_at.is_some())
             || (is_silent && progress.estimated_alerts > shown.ride);
         View {
@@ -322,6 +329,7 @@ impl Guide {
             self.progress.started_moving = None;
             self.progress.jump = None;
             self.progress.alerted_at = None;
+            self.progress.estimated_alerts = self.progress.ride;
             self.progress.got_off_at = None;
             self.progress.leaving = None;
             self.progress.has_passed = false;
@@ -447,9 +455,10 @@ impl Guide {
             self.progress.surprise = None;
             self.stray(reading, to_stop, events);
         }
-        let is_at_end = self.tracks[ride].length - self.progress.along <= AT_STOP_METERS;
-        let is_at_stop =
-            self.progress.alerted_at.is_some() && (is_at_end || to_stop <= AT_STOP_METERS);
+        let left = self.tracks[ride].length - self.progress.along;
+        let can_be_there = left <= ALERT_METERS || self.progress.away_since.is_some();
+        let is_there = left <= AT_STOP_METERS || (can_be_there && to_stop <= AT_STOP_METERS);
+        let is_at_stop = self.progress.alerted_at.is_some() && is_there;
         let was_at_stop = std::mem::replace(&mut self.progress.is_at_stop, is_at_stop);
         if is_at_stop && was_at_stop {
             self.get_off(reading.second);
@@ -488,6 +497,7 @@ impl Guide {
         self.progress.stage = Stage::ToStop;
         self.progress.along = 0.0;
         self.progress.is_due = false;
+        self.progress.estimated_alerts = self.progress.ride;
         self.progress.away_since = None;
         self.progress.is_off_path = false;
     }
@@ -509,6 +519,9 @@ impl Guide {
         let was_due = std::mem::replace(&mut self.progress.is_due, is_due);
         if is_due && was_due {
             self.alert(second, events);
+        } else if !is_due && !was_due && self.progress.alerted_at.is_none() {
+            // The estimate came too early, and its alert is still needed.
+            self.progress.estimated_alerts = self.progress.ride;
         }
     }
 
@@ -613,6 +626,15 @@ impl Guide {
         (self.tracks[ride - 1].arrival() + delay - self.tracks[ride].departure()).max(0)
     }
 
+    /// Seconds that the person has already waited for a late bus.
+    fn waited(&self) -> i64 {
+        let progress = &self.progress;
+        if progress.last_position.is_none() {
+            return 0;
+        }
+        (progress.last_second - self.tracks[progress.ride].departure()).max(0)
+    }
+
     fn expected_arrival(&self) -> i64 {
         let last = self.tracks.len() - 1;
         let walk = self.trip.arrival - self.tracks[last].arrival();
@@ -622,8 +644,13 @@ impl Guide {
         }
         let mut delay = match progress.stage {
             Stage::OnBus => progress.delay,
-            _ if progress.ride > 0 => self.delay_after(progress.ride, progress.delay),
-            _ => 0,
+            _ => {
+                let before = match progress.ride {
+                    0 => 0,
+                    ride => self.delay_after(ride, progress.delay),
+                };
+                before.max(self.waited().min(LONGEST_WAIT_SECONDS))
+            }
         };
         for ride in progress.ride + 1..self.tracks.len() {
             delay = self.delay_after(ride, delay);
@@ -639,14 +666,12 @@ impl Guide {
                 ride: progress.ride,
                 stage: Stage::ToDestination,
                 along: progress.along,
+                seconds_left: 0,
             };
         }
         let mut delay = match progress.stage {
             Stage::OnBus => progress.delay,
-            _ if progress.last_position.is_some() => {
-                (progress.last_second - self.tracks[progress.ride].departure()).max(0)
-            }
-            _ => 0,
+            _ => self.waited(),
         };
         for ride in progress.ride..self.tracks.len() {
             let track = &self.tracks[ride];
@@ -659,6 +684,7 @@ impl Guide {
                     ride,
                     stage: Stage::ToStop,
                     along: 0.0,
+                    seconds_left: 0,
                 };
             }
             if second - delay < track.arrival() {
@@ -671,6 +697,7 @@ impl Guide {
                     } else {
                         along
                     },
+                    seconds_left: track.arrival() + delay - second,
                 };
             }
         }
@@ -679,6 +706,7 @@ impl Guide {
             ride: last,
             stage: Stage::ToDestination,
             along: self.tracks[last].length,
+            seconds_left: 0,
         }
     }
 

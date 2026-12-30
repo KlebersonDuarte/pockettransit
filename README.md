@@ -40,13 +40,14 @@ The converter reads a timetable in the [GTFS](https://gtfs.org) format and a [PM
 
 ```bash
 mkdir -p data ~/.pockettransit
-openssl rand -hex 32 > ~/.pockettransit/2026-a.key
+# Use a new name: the command would replace an existing key
+openssl rand -hex 32 > ~/.pockettransit/my-key.key
 # Save the timetable of the city as data/bh.zip, from the address in cities/belo-horizonte.toml
 # Protomaps keeps only recent maps, so use the date of a recent day
 pmtiles extract https://build.protomaps.com/20261222.pmtiles data/bh.pmtiles --bbox=-44.07,-20.04,-43.85,-19.77
 (cd rust && cargo run --release -p transit-converter -- \
   --city ../cities/belo-horizonte.toml --timetable ../data/bh.zip --map ../data/bh.pmtiles --out ../data/out \
-  --key ~/.pockettransit/2026-a.key)
+  --key ~/.pockettransit/my-key.key)
 python tools/check_package.py data/bh.zip data/out/belo-horizonte
 ```
 
@@ -55,11 +56,13 @@ python tools/check_package.py data/bh.zip data/out/belo-horizonte
 | Belo Horizonte | 514 MB of stop times | 4.0 MB + 0.4 MB of places | 113,807 | 15 s, 353 MB |
 | Porto Alegre | 42 MB of stop times | 0.5 MB + 0.3 MB of places | 28,896 | 4 s, 78 MB |
 
-The manifest of the package is signed with Ed25519. The application refuses a city that is not signed by a key of [`manifest.rs`](rust/bindings/src/manifest.rs), changed on the way, or older than the installed one. The converter prints the public key to add there. The secret never enters Git, the application or the server.
+The manifest of the package is signed with Ed25519. The application refuses a city that is not signed by a key of [`manifest.rs`](rust/bindings/src/manifest.rs), changed on the way, or older than the installed one. The converter prints the public key. Add its line there and build the application again, otherwise the phone refuses your city. The secret never enters Git, the application or the server.
 
-Porto Alegre publishes 12,240 trips that arrive at the minute they leave. Above 80 km/h, the converter keeps only the departure and estimates the other times by distance, at the usual speed of the possible trips of the city. The application marks them as approximate.
+Porto Alegre publishes 12,240 trips that arrive at the minute they leave. Above 80 km/h, the converter keeps only the departure and estimates the other times by distance, at the usual speed of the possible trips of the city. The application marks them as approximate. The same happens to a stop in the middle that no bus reaches in time, even in a straight line: 36 times in Belo Horizonte, none in Porto Alegre.
 
-Measured in December 2026. The same source always creates identical bytes. The last command compares random trips with the original files and shares no code with the converter.
+A timetable that has not started yet is refused, so a phone never loses the one in use.
+
+Measured in December 2026. The same source always creates identical timetable and places files. Only the manifest changes, because it keeps the moment of creation. The last command compares random trips with the original files and shares no code with the converter.
 
 ## Serve the cities to a phone
 
@@ -96,7 +99,7 @@ Belo Horizonte publishes where its buses are. The server reads that file every 3
 - The age of a position comes from the clock of the server. After five minutes, the position disappears.
 - When the source or the server stops, the trip stays as it was. Live buses never change the calculated times.
 - There is no database, and no address, line or person in the logs.
-- One address can open 10 connections. `MOST_CONNECTIONS` changes it, for example behind a proxy.
+- One address can open 10 connections. `MOST_CONNECTIONS` changes it. Behind a proxy, write its address in `TRUSTED_PROXIES`, so that each person is counted apart.
 
 In a comparison with 470 real buses and the original files of the city, an independent calculation agreed about the stops left for 468 of them. In the other 2, the line passes twice through the same street and the two methods chose different passages.
 
@@ -108,7 +111,7 @@ On national holidays the city labels its buses with weekday trips, so near a str
 
 - The alert happens when the bus leaves the stop before the right one, or 400 m before it, whichever comes first.
 - Without GPS, the trip follows the timetable and says so.
-- The location never leaves the phone. The trip in progress is deleted when it ends.
+- The location never leaves the phone. The trip in progress is deleted when it ends, or the next time the application opens, when six hours have passed since the arrival.
 
 The alert is a help and can fail. The application says it before the first trip.
 
@@ -135,6 +138,6 @@ The code is available under the [Apache License 2.0](LICENSE). Data, map style a
 - Map style: Protomaps Basemaps, BSD-3-Clause.
 - Fonts: Anybody, Atkinson Hyperlegible Next and Noto Sans, SIL Open Font License. Texts in [`licenses/`](licenses/).
 
-- Libraries: the application shows the full license of everything inside it. `scripts/update-licenses.sh` creates that list from the bundle, the Rust crates and the Gradle libraries of a real build, and fails when a text is missing.
+- Libraries: the application shows the full license of everything inside it. `scripts/update-licenses.sh` creates that list from the bundle, the Rust crates and the Gradle libraries of a real build, and fails when a text is missing. The check of the APK also fails when a native library has unknown contents.
 
 PocketTransit is not an official application of any city or transport company.

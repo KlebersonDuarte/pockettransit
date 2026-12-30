@@ -26,6 +26,8 @@ type DrawingKey = (Option<usize>, usize);
 struct Drawing {
     shape: Option<usize>,
     distances: Vec<f64>,
+    /// Never longer than the way of the bus, even when the path was not understood.
+    straight: Vec<f64>,
     misplaced: Vec<bool>,
     sequence: usize,
 }
@@ -105,7 +107,13 @@ impl<'a> Drafts<'a> {
         }
         let key = self.drawing_key(index, calls);
         let drawing = &self.drawings[&key];
-        let times = times::times(calls, &drawing.distances, self.report.usual_speed)?;
+        let times = times::times(
+            calls,
+            &drawing.distances,
+            &drawing.straight,
+            &drawing.misplaced,
+            self.report.usual_speed,
+        )?;
         let (departure, profile) =
             times::without(times.departure, times.profile, &drawing.misplaced);
         if profile.len() < 2 {
@@ -114,6 +122,7 @@ impl<'a> Drafts<'a> {
 
         let report = &mut self.report;
         report.trips_impossible += usize::from(times.is_impossible);
+        report.calls_impossible += times.replaced.len();
         for (position, (call, misplaced)) in calls.iter().zip(&drawing.misplaced).enumerate() {
             if *misplaced {
                 let line = &self.feed.lines[self.feed.trips[index].line];
@@ -123,7 +132,9 @@ impl<'a> Drafts<'a> {
                 lines.insert(line.short_name.clone());
             } else {
                 report.calls += 1;
-                let is_estimated = call.arrival.is_none() || times.is_impossible && position > 0;
+                let is_estimated = call.arrival.is_none()
+                    || times.is_impossible && position > 0
+                    || times.replaced.contains(&position);
                 report.calls_estimated += usize::from(is_estimated);
                 report.calls_approximate += usize::from(!is_estimated && call.approximate);
             }
@@ -170,17 +181,17 @@ impl<'a> Drafts<'a> {
         let along = path::distances_along(path, &positions, &[]);
         let shape = shape.filter(|_| along.is_some());
         self.report.sequences_without_path += usize::from(shape.is_none());
-        let (distances, end) = match along {
-            Some(along) => (along, path::length(path)),
-            None => {
-                let straight = path::straight_distances(&positions);
-                let end = straight.last().copied().unwrap_or_default();
-                (straight, end)
-            }
-        };
+        let straight = path::straight_distances(&positions);
+        let straight_end = straight.last().copied().unwrap_or_default();
+        let straight = with_gaps(&straight, straight_end, &misplaced);
+        let distances = along.map_or_else(
+            || straight.clone(),
+            |along| with_gaps(&along, path::length(path), &misplaced),
+        );
         Drawing {
             shape,
-            distances: with_gaps(&distances, end, &misplaced),
+            distances,
+            straight,
             sequence: self.sequences.id(sequence(&correct)),
             misplaced,
         }

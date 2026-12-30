@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Moment } from '../core/answers';
@@ -10,7 +10,7 @@ import {
   tripReadiness,
 } from '../core/transitCore';
 import { goBack, planBetween } from '../state/navigation';
-import { formatDistance, formatTime } from '../text/format';
+import { formatDistance, formatTime, spoken } from '../text/format';
 import type { Messages } from '../text/messages';
 import { type, useTheme } from '../theme/theme';
 import type { IconName } from '../ui/Icon';
@@ -21,7 +21,7 @@ import { showToast } from '../ui/toast';
 import { IconButton, TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
 import { BusSign } from './BusSign';
-import type { Course } from './course';
+import type { Course, CourseRide } from './course';
 import type { TripUpdate } from './guideState';
 import { finishTrip, guide } from './guideState';
 import { RideRail } from './RideRail';
@@ -47,19 +47,18 @@ export function GuidePanel({ now }: { now: Moment }) {
   const ride = course.rides[update.ride];
   const next = course.rides[update.ride + 1];
   const isLost = update.isOffPath || update.hasPassed;
+  const isCalling = update.mustGetOff || update.hasPassed;
   return (
     <Panel
       header={
         <View style={styles.header}>
           <IconButton icon="back" label={messages.back} onPress={goBack} />
           <View style={styles.sign}>
-            <BusSign
-              {...signOf(course, update, messages)}
-              isLit={update.mustGetOff || update.hasPassed}
-            />
+            <BusSign {...signOf(course, update, messages)} isLit={isCalling} />
           </View>
         </View>
       }
+      isCalling={isCalling}
       footer={isLost ? <PlanAgain course={course} /> : <EndTrip />}
     >
       {update.stage === 'onBus' && (
@@ -97,7 +96,7 @@ export function GuidePanel({ now }: { now: Moment }) {
           text={messages.thenTake(
             next.line,
             next.stops[0].name,
-            clockTime(next.stops[0].second),
+            departureOf(next, messages),
           )}
         />
       )}
@@ -107,7 +106,11 @@ export function GuidePanel({ now }: { now: Moment }) {
         <Fact
           icon="clock"
           text={messages.expectedArrival(
-            formatTime(update.arrival, course.day, now.day, messages),
+            spoken(
+              formatTime(update.arrival, course.day, now.day, messages),
+              course.isArrivalEstimated,
+              messages,
+            ),
           )}
         />
       )}
@@ -153,6 +156,9 @@ function StartingPanel() {
   );
 }
 
+const departureOf = ({ stops: [first] }: CourseRide, messages: Messages) =>
+  spoken(clockTime(first.second), first.isEstimated, messages);
+
 function signOf(
   { rides, destination }: Course,
   update: TripUpdate,
@@ -174,7 +180,10 @@ function signOf(
   if (stage === 'toStop') {
     return {
       title: messages.takeLine(line, headsign),
-      detail: messages.takeAt(stops[0].name, clockTime(stops[0].second)),
+      detail: messages.takeAt(
+        stops[0].name,
+        departureOf(rides[update.ride], messages),
+      ),
     };
   }
   if (stage === 'onBus') {
@@ -245,11 +254,19 @@ function EndTrip() {
 function PlanAgain({ course }: { course: Course }) {
   const { messages } = useText();
   const [isBusy, setIsBusy] = useState(false);
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   const plan = () => {
     if (isBusy) return;
     setIsBusy(true);
     locate().then(
       ({ lat, lon }) => {
+        if (!isMounted.current || guide.get()?.course !== course) return;
         finishTrip();
         planBetween(
           { lat, lon, name: messages.myLocation, isHere: true },
@@ -257,6 +274,7 @@ function PlanAgain({ course }: { course: Course }) {
         );
       },
       error => {
+        if (!isMounted.current) return;
         setIsBusy(false);
         showToast(messages.failures[failureOf(error)]);
       },

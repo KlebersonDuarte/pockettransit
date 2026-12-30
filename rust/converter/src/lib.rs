@@ -12,7 +12,6 @@ use std::fs::{self, File};
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 
-use transit_core::day::Day;
 use transit_core::places::Places;
 use transit_core::signature::SecretKey;
 use transit_core::timetable::Timetable;
@@ -36,15 +35,20 @@ pub struct Package {
     pub report: Report,
 }
 
-pub fn convert(city: &City, timetable: &Path, map: &Path, today: Day) -> Result<Package> {
+/// `now` counts seconds since 1970.
+pub fn convert(city: &City, timetable: &Path, map: &Path, now: i64) -> Result<Package> {
+    let today = city.day(now)?;
     let open = |path: &Path| {
         File::open(path).map_err(|error| ConvertError::unreadable(path.display(), error))
     };
     let feed = Feed::read(BufReader::new(open(timetable)?), city)?;
-    let (mut timetable, timetable_report) = build::timetable(&feed, city)?;
+    let (mut timetable, timetable_report) = build::timetable(&feed, city, today)?;
     drop(feed);
     if timetable.info.last_day < today {
         return Err(ConvertError::Expired(timetable.info.last_day));
+    }
+    if today < timetable.info.first_day {
+        return Err(ConvertError::NotStarted(timetable.info.first_day));
     }
     let map = fs::read(map).map_err(|error| ConvertError::unreadable(map.display(), error))?;
     let places = places::places(&map, &city.area)?;
@@ -81,7 +85,7 @@ pub fn convert(city: &City, timetable: &Path, map: &Path, today: Day) -> Result<
         PackageFile::new(MAP_FILE, &map),
     ];
     Ok(Package {
-        manifest: Manifest::new(city, &timetable.info, today, files),
+        manifest: Manifest::new(city, &timetable.info, (today, now), files),
         timetable: timetable_bytes,
         places: places_bytes,
         map,

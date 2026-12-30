@@ -82,4 +82,29 @@ defmodule PocketTransitWeb.HttpTest do
     assert header(get("/v1/cities"), "retry-after") == "60"
     assert get("/health").status == 200
   end
+
+  test "counts the people behind a known proxy, and never believes anybody else" do
+    ask = fn forwarded -> get("/v1/cities", [{"x-forwarded-for", forwarded}]).status end
+    assert for(n <- 1..121, do: ask.("203.0.113.#{n}")) |> List.last() == 429
+
+    PocketTransitWeb.RequestCounter.forget()
+    Application.put_env(:pocket_transit, :trusted_proxies, [{127, 0, 0, 1}])
+    on_exit(fn -> Application.put_env(:pocket_transit, :trusted_proxies, []) end)
+    assert for(n <- 1..121, do: ask.("203.0.113.#{n}, 203.0.113.7")) |> List.last() == 429
+    assert ask.("203.0.113.8") == 200
+    assert ask.("not an address") == 200
+
+    assert for(n <- 1..121, do: ask.("2001:db8::#{n}")) |> List.last() == 429
+    assert ask.("2001:db8:0:1::1") == 200
+  end
+
+  test "believes only the line that the proxy added" do
+    Application.put_env(:pocket_transit, :trusted_proxies, [{127, 0, 0, 1}])
+    on_exit(fn -> Application.put_env(:pocket_transit, :trusted_proxies, []) end)
+    lines = [{"x-forwarded-for", "203.0.113.1, 203.0.113.2"}, {"x-forwarded-for", "203.0.113.7"}]
+    assert PocketTransitWeb.ClientAddress.of({127, 0, 0, 1}, lines) == {203, 0, 113, 7}
+    broken = [{"x-forwarded-for", <<0xFF>>}]
+    assert PocketTransitWeb.ClientAddress.of({127, 0, 0, 1}, broken) == {127, 0, 0, 1}
+    assert PocketTransitWeb.ClientAddress.of({127, 0, 0, 1}, []) == {127, 0, 0, 1}
+  end
 end

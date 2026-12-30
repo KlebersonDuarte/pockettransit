@@ -1,22 +1,15 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { City, Source } from '../core/transitCore';
 import { totalBytes } from '../core/transitCore';
-import {
-  deleteFavorites,
-  favorites,
-  hasFavorites,
-} from '../favorites/favorites';
+import { DeleteFavorites } from '../favorites/DeleteFavorites';
 import { go } from '../state/navigation';
 import { formatDate, formatSize } from '../text/format';
 import { type, useTheme } from '../theme/theme';
 import { FullScreen } from '../ui/FullScreen';
 import { SeatFabric } from '../ui/SeatFabric';
-import { StopButton } from '../ui/StopButton';
-import { showToast } from '../ui/toast';
 import { TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
 
@@ -119,45 +112,6 @@ function SourceLine({ title, source }: { title: string; source: Source }) {
   );
 }
 
-function DeleteFavorites() {
-  const { colors } = useTheme();
-  const { messages } = useText();
-  favorites.use();
-  const [isAsking, setIsAsking] = useState(false);
-  if (!hasFavorites()) return null;
-  if (!isAsking) {
-    return (
-      <View style={styles.start}>
-        <TextButton
-          label={messages.deleteFavorites}
-          onPress={() => setIsAsking(true)}
-        />
-      </View>
-    );
-  }
-  return (
-    <Animated.View
-      entering={FadeIn.duration(180)}
-      style={[styles.asking, { backgroundColor: colors.background }]}
-    >
-      <Text
-        accessibilityRole="alert"
-        style={[type.strong, { color: colors.text }]}
-      >
-        {messages.confirmDelete}
-      </Text>
-      <StopButton
-        label={messages.confirm}
-        onPress={() => {
-          deleteFavorites();
-          showToast(messages.deleted);
-        }}
-      />
-      <TextButton label={messages.cancel} onPress={() => setIsAsking(false)} />
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     gap: 28,
@@ -170,5 +124,4 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   source: { gap: 6 },
   start: { alignSelf: 'flex-start' },
-  asking: { borderRadius: 16, padding: 16, gap: 12 },
 });

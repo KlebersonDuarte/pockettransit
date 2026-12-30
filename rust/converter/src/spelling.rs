@@ -13,6 +13,10 @@ const ABBREVIATIONS: [(&str, &str); 6] = [
     ("Al", "Alameda"),
 ];
 
+/// Short forms that can also be the end of a name, such as "Santa Teresa - TV".
+const ONLY_BEFORE_A_NAME: [&str; 2] = ["Tv", "Al"];
+const SEPARATORS: [&str; 2] = ["-", "/"];
+
 const STREET_TYPES: [&str; 9] = [
     "Rua", "Avenida", "Praça", "Rodovia", "Travessa", "Alameda", "Beco", "Estrada", "Viaduto",
 ];
@@ -75,8 +79,8 @@ impl Spelling {
             Some((street, number)) => {
                 let street = street.trim_end_matches([',', ' ']);
                 let street = self.words(street);
-                let is_street = STREET_TYPES.iter().any(|kind| street.starts_with(kind));
-                format!("{street}{} {number}", if is_street { "," } else { "" })
+                let comma = if has_house_numbers(&street) { "," } else { "" };
+                format!("{street}{comma} {number}")
             }
             None => self.words(name),
         }
@@ -103,22 +107,41 @@ impl Spelling {
         if !is_shouted {
             return name.to_owned();
         }
-        let spaced = name.replace('_', " ").replace('.', ". ");
-        let words: Vec<String> = spaced
-            .split_whitespace()
-            .map(|word| self.quiet_word(word))
+        let spaced = name
+            .replace('_', " ")
+            .replace('.', ". ")
+            .replace('/', " / ");
+        let words: Vec<&str> = spaced.split_whitespace().collect();
+        let is_name = |word: Option<&&str>| word.is_some_and(|word| !SEPARATORS.contains(word));
+        let quiet: Vec<String> = words
+            .iter()
+            .enumerate()
+            .map(|(index, word)| {
+                let is_start = index == 0 || !is_name(words.get(index - 1));
+                let is_followed = is_name(words.get(index + 1));
+                let starts_a_name = (is_start || word.ends_with('.')) && is_followed;
+                self.quiet_word(word, starts_a_name, is_followed)
+            })
             .collect();
-        words.join(" ")
+        quiet.join(" ")
     }
 
-    fn quiet_word(&self, word: &str) -> String {
+    fn quiet_word(&self, word: &str, starts_a_name: bool, is_followed: bool) -> String {
         let title = title_case(word);
         let bare = title.trim_end_matches('.');
-        if let Some((_, long)) = ABBREVIATIONS.iter().find(|(short, _)| *short == bare) {
+        let long = ABBREVIATIONS.iter().find(|(short, _)| *short == bare);
+        if ONLY_BEFORE_A_NAME.contains(&bare) && !starts_a_name {
+            return word.to_owned();
+        }
+        if let Some((_, long)) = long {
             return (*long).to_owned();
         }
         if bare == "Via" || CONNECTORS.contains(&bare) {
-            return bare.to_lowercase();
+            return if is_followed {
+                bare.to_lowercase()
+            } else {
+                title
+            };
         }
         if bare == "Madrugao" {
             return "Madrugão".to_owned();
@@ -133,8 +156,11 @@ impl Spelling {
         if let Some((_, long)) = ABBREVIATIONS.iter().find(|(short, _)| *short == first) {
             words[0] = (*long).to_owned();
         }
-        for word in words.iter_mut().skip(1) {
-            if CONNECTORS.contains(&word.as_str()) {
+        let is_followed: Vec<bool> = (1..=words.len())
+            .map(|next| words.get(next).is_some_and(|word| word != "-"))
+            .collect();
+        for (index, word) in words.iter_mut().enumerate().skip(1) {
+            if is_followed[index] && CONNECTORS.contains(&word.as_str()) {
                 *word = word.to_lowercase();
             } else if is_roman(word) {
                 *word = word.to_uppercase();
@@ -143,6 +169,20 @@ impl Spelling {
         let name = words.join(" ");
         self.known(&name).cloned().unwrap_or(name)
     }
+}
+
+/// The number of "Rua da Bahia 25" is a house. In "Rua 25" and "Rodovia MG 10" it is the name.
+fn has_house_numbers(street: &str) -> bool {
+    let mut words = street.split(' ');
+    let is_street = words
+        .next()
+        .is_some_and(|word| STREET_TYPES.contains(&word));
+    let is_road_code = street.starts_with("Rodovia ")
+        && street
+            .split(' ')
+            .skip(1)
+            .all(|word| word.len() <= 3 && word.bytes().all(|byte| byte.is_ascii_uppercase()));
+    is_street && words.next().is_some() && !is_road_code
 }
 
 /// The most common way to write each word in the names of the map.
@@ -251,6 +291,16 @@ mod tests {
             ("Praça Sete - Centro", "Praça Sete - Centro"),
             ("519", "519"),
             ("", ""),
+            ("Rua 25", "Rua 25"),
+            ("Praça 7", "Praça 7"),
+            ("Rua E 625", "Rua E, 625"),
+            ("Rodovia MG 010", "Rodovia MG 010"),
+            ("Rodovia Um 48", "Rodovia Um, 48"),
+            ("Estação Norte Plataforma E", "Estação Norte Plataforma E"),
+            (
+                "Estação Norte Plataforma E - Centro",
+                "Estação Norte Plataforma E - Centro",
+            ),
         ] {
             assert_eq!(spelling.address(source), expected, "{source}");
         }
@@ -294,6 +344,12 @@ mod tests {
             ),
             ("UFMG", "UFMG"),
             ("Estação UFMG", "Estação UFMG"),
+            ("SANTA TERESA - TV", "Santa Teresa - TV"),
+            ("SAO PEDRO AL", "Sao Pedro AL"),
+            ("CENTRO VIA AL. SANTOS", "Centro via Alameda Santos"),
+            ("CENTRO/BAIRRO", "Centro / Bairro"),
+            ("NORTE PLATAFORMA E", "Norte Plataforma E"),
+            ("PLATAFORMA E - PARQUE E SUL", "Plataforma E - Parque e Sul"),
         ] {
             assert_eq!(spelling.route(source), expected, "{source}");
         }

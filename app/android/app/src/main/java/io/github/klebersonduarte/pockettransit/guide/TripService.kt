@@ -26,6 +26,7 @@ class TripService : Service() {
 
     @Volatile
     private var lastStart = 0
+    private var openedStart = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -64,7 +65,7 @@ class TripService : Service() {
         }
         wake.acquire(LONGEST_MILLIS)
         val course = intent?.getStringExtra(COURSE)
-        work.post { open(course) }
+        work.post { open(course, startId) }
         return START_STICKY
     }
 
@@ -76,10 +77,11 @@ class TripService : Service() {
         super.onDestroy()
     }
 
-    private fun open(course: String?) {
+    private fun open(course: String?, startId: Int) {
+        openedStart = startId
         location.stop()
         work.removeCallbacksAndMessages(null)
-        notifications.dismissAlert()
+        notifications.restart()
         val elapsed = SystemClock.elapsedRealtime()
         val wall = System.currentTimeMillis()
         val boot = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, 0)
@@ -106,11 +108,13 @@ class TripService : Service() {
 
     private fun follow(step: TripSession.() -> TripUpdate) {
         val session = session ?: return
+        if (openedStart != lastStart) return
         val update = session.step()
         if (update.isOver) this.session = null
         CurrentTrip.show(session.course, update)
         notifications.show(session.course, update)
         if (update.isOver) finish(isTold = true)
+        if (update.events.any { it == TripUpdate.Event.Over(isArrival = false) }) notifications.expired()
     }
 
     private fun finish(isTold: Boolean = false) {
@@ -140,8 +144,9 @@ class TripService : Service() {
         private const val BEAT_MILLIS = 5_000L
         private const val LONGEST_MILLIS = 6 * 60 * 60 * 1_000L
 
-        fun start(context: Context, course: String) =
+        fun start(context: Context, course: String) = CurrentTrip.replace(course) {
             ContextCompat.startForegroundService(context, Intent(context, TripService::class.java).putExtra(COURSE, course))
+        }
 
         fun resume(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, TripService::class.java))

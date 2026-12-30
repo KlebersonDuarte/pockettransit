@@ -20,8 +20,8 @@ defmodule PocketTransit.Live.Source do
 
   def child_spec(options), do: %{super(options) | id: {__MODULE__, options[:city]}}
 
-  def snapshot(city, line) do
-    GenServer.call({:via, Registry, {Sources, city}}, {:snapshot, line})
+  def snapshot(city, line, give) do
+    GenServer.call({:via, Registry, {Sources, city}}, {:snapshot, line, give})
   end
 
   @impl true
@@ -46,18 +46,18 @@ defmodule PocketTransit.Live.Source do
   def handle_continue(:read_if_watched, state), do: {:noreply, read_if_watched(state)}
 
   @impl true
-  def handle_call({:snapshot, line}, _from, state) do
+  def handle_call({:snapshot, line, give}, _from, state) do
     recent = forget_old(state).vehicles
     vehicles = for {_, %{line: ^line} = vehicle} <- recent, do: public(vehicle)
 
-    answer = %{
+    give.(%{
       now: state.clock.(),
       vehicles: vehicles,
       status: state.status,
       readAt: state.read_at
-    }
+    })
 
-    {:reply, answer, if(state.timer, do: state, else: read_if_watched(state))}
+    {:reply, :ok, if(state.timer, do: state, else: read_if_watched(state))}
   end
 
   @impl true
@@ -114,14 +114,24 @@ defmodule PocketTransit.Live.Source do
 
     state =
       case answer do
-        {:ok, at, vehicles} -> %{state | vehicles: vehicles, read_at: at}
-        :error -> state
+        {:ok, at, vehicles} when at >= state.read_at or state.read_at == nil ->
+          %{state | vehicles: newest(vehicles, before), read_at: at}
+
+        _ ->
+          state
       end
 
     state = forget_old(%{state | reading: nil})
     lines = Live.watched_lines(state.city)
     tell_changes(state, before, lines)
     tell_status(state, lines)
+  end
+
+  defp newest(vehicles, before) do
+    Map.new(vehicles, fn {id, vehicle} ->
+      known = before[id]
+      {id, if(known && known.at > vehicle.at, do: known, else: vehicle)}
+    end)
   end
 
   defp forget_old(state) do

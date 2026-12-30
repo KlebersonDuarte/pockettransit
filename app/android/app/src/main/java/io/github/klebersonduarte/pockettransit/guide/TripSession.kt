@@ -56,7 +56,11 @@ class TripSession(
             follow: (course: String, saved: String?, second: Long) -> Follower,
         ): TripSession {
             val follower = follow(course.json, null, clock.secondAt(elapsedMillis))
-            store.start(course, clock, follower.save())
+            try {
+                store.start(course, clock, follower.save())
+            } catch (_: IOException) {
+                store.clear()
+            }
             return TripSession(course, clock, follower, store)
         }
 

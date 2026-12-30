@@ -37,7 +37,9 @@ export function TimeScreen({ now }: { now: Moment }) {
   const insets = useSafeAreaInsets();
   const { time } = navigation.use();
   const [mode, setMode] = useState<Mode>(time?.when ?? 'leaveAfter');
-  const [moment, setMoment] = useState(() => time?.moment ?? roundedUp(now));
+  const [chosen, setMoment] = useState(() => time?.moment ?? roundedUp(now));
+  // The chosen day can end while the application stays open.
+  const moment = chosen.day < now.day ? { ...chosen, day: now.day } : chosen;
   const days = Array.from({ length: DAYS }, (_, count) =>
     plusDays(now.day, count),
   );

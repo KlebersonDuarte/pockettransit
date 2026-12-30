@@ -1,7 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { PermissionsAndroid } from 'react-native';
 import { favorites } from '../src/favorites/favorites';
-import { navigation } from '../src/state/navigation';
+import { goBack, navigation } from '../src/state/navigation';
+import { middle } from './mapMiddle';
 import {
   STATION,
   answers,
@@ -70,6 +71,35 @@ describe('search', () => {
     await type('🚌');
     await settle(200);
     expect(screen.getByText(/Nothing found for “🚌”/)).toBeOnTheScreen();
+  });
+
+  it('uses the place under the pin while the map still glides', async () => {
+    await fireEvent.press(screen.getByText('Choose on the map'));
+    await settle();
+    const before = middle.current;
+    middle.current = [-43.91, -19.91];
+    await fireEvent.press(screen.getByText('Use this point'));
+    await settle();
+    middle.current = before;
+    expect(navigation.get().to).toMatchObject({ lat: -19.91, lon: -43.91 });
+  });
+
+  it('forgets the point when the person goes back before the answer', async () => {
+    await fireEvent.press(screen.getByText('Choose on the map'));
+    await settle();
+    let answer = (_: string) => {};
+    core.ask.mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve;
+      }) as never,
+    );
+    const pressing = fireEvent.press(screen.getByText('Use this point'));
+    goBack();
+    answer('null');
+    await pressing;
+    await settle();
+    expect(navigation.get().to).toBeNull();
+    expect(core.ask).toHaveBeenCalled();
   });
 
   it('uses the middle of the map', async () => {

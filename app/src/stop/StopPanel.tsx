@@ -11,15 +11,18 @@ import {
   togglePlace,
 } from '../favorites/favorites';
 import { chooseSpot, goBack, navigation } from '../state/navigation';
-import { formatTime } from '../text/format';
+import { formatTime, marked, spoken } from '../text/format';
 import { type, useTheme } from '../theme/theme';
 import { LinePlate } from '../trip/LinePlate';
+import { Notices } from '../trip/Notices';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { StopButton } from '../ui/StopButton';
 import { showToast } from '../ui/toast';
 import { IconButton, TextButton } from '../ui/Touch';
+import { useLayout } from '../ui/useLayout';
 import { useText } from '../ui/useText';
+import { NameText } from '../ui/NameText';
 
 const SOON_SECONDS = 3600;
 
@@ -57,9 +60,10 @@ type Props = {
   answer: Answer | null;
   failure: Failure | null;
   now: Moment;
+  lastDay: string;
 };
 
-export function StopPanel({ answer, failure, now }: Props) {
+export function StopPanel({ answer, failure, now, lastDay }: Props) {
   const { colors } = useTheme();
   const { messages } = useText();
   const saved = favorites.use();
@@ -74,11 +78,12 @@ export function StopPanel({ answer, failure, now }: Props) {
       header={
         <View style={styles.header}>
           <IconButton icon="back" label={messages.back} onPress={goBack} />
-          <View style={styles.grow}>
-            <Text accessibilityRole="header" style={[type.title, ink]}>
-              {stop?.name ?? messages.stop}
-            </Text>
-          </View>
+          <NameText
+            accessibilityRole="header"
+            style={[type.title, styles.grow, ink]}
+          >
+            {stop?.name ?? messages.stop}
+          </NameText>
           {spot && (
             <IconButton
               icon="star"
@@ -107,6 +112,11 @@ export function StopPanel({ answer, failure, now }: Props) {
       )}
       {answer && spot && (
         <>
+          <Notices
+            specialDays={answer.departures.specialDays}
+            lastDay={lastDay}
+            now={now}
+          />
           <Text accessibilityRole="header" style={[type.strong, ink]}>
             {messages.nextBuses}
           </Text>
@@ -140,35 +150,47 @@ type DepartingProps = { line: LineDepartures; moment: Moment; now: Moment };
 function Departing({ line, moment, now }: DepartingProps) {
   const { colors } = useTheme();
   const { messages } = useText();
+  const { fontScale } = useLayout();
   const { day } = moment;
   const elapsed = secondsBetween({ day, second: 0 }, now);
-  const [first, ...others] = line.times;
+  const [first] = line.times;
   if (!first) return null;
-  const write = (time: { second: number; isEstimated: boolean }) =>
-    `${time.isEstimated ? '~' : ''}${formatTime(
-      time.second,
-      day,
-      now.day,
-      messages,
-    )}`;
+  const written = line.times.map(({ second, isEstimated }) => {
+    const time = formatTime(second, day, now.day, messages);
+    return {
+      shown: marked(time, isEstimated),
+      spoken: spoken(time, isEstimated, messages),
+    };
+  });
+  const [next, ...later] = written;
   const left = first.second - elapsed;
   return (
     <View accessible style={[styles.departing, { borderColor: colors.line }]}>
       <View style={styles.plate}>
         <LinePlate line={line.line} />
       </View>
-      <View style={styles.grow}>
-        <Text style={[type.strong, { color: colors.text }]}>
+      <View style={[styles.towards, { flexBasis: 110 * fontScale }]}>
+        <NameText style={[type.strong, { color: colors.text }]}>
           {line.headsign || line.line.name}
-        </Text>
-        {others.length > 0 && (
-          <Text style={[type.small, { color: colors.quiet }]}>
-            {messages.then(others.map(write).join(', '))}
+        </NameText>
+        {later.length > 0 && (
+          <Text
+            accessibilityLabel={messages.then(
+              later.map(time => time.spoken).join(', '),
+            )}
+            style={[type.small, { color: colors.quiet }]}
+          >
+            {messages.then(later.map(time => time.shown).join(', '))}
           </Text>
         )}
       </View>
       <View style={styles.next}>
-        <Text style={[type.time, { color: colors.text }]}>{write(first)}</Text>
+        <Text
+          accessibilityLabel={next!.spoken}
+          style={[type.time, { color: colors.text }]}
+        >
+          {next!.shown}
+        </Text>
         {left < SOON_SECONDS && (
           <Text style={[type.small, { color: colors.structure }]}>
             {messages.inMinutes(Math.floor(left / 60))}
@@ -190,11 +212,13 @@ const styles = StyleSheet.create({
   wheelchair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   departing: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     gap: 12,
     paddingBottom: 12,
     borderBottomWidth: 1.5,
   },
   plate: { minWidth: 58, alignItems: 'flex-start' },
-  next: { alignItems: 'flex-end' },
+  towards: { flexGrow: 1, flexShrink: 1 },
+  next: { flexShrink: 1, alignItems: 'flex-end', marginLeft: 'auto' },
 });

@@ -18,6 +18,8 @@ pub struct Manifest {
     pub version: String,
     pub format_version: u16,
     pub created_on: String,
+    /// Seconds since 1970, which tell the order of two packages of the same day.
+    pub created_at: i64,
     pub first_day: String,
     pub last_day: String,
     pub area: Area,
@@ -58,7 +60,12 @@ impl PackageFile {
 }
 
 impl Manifest {
-    pub fn new(city: &City, info: &Info, today: Day, files: [PackageFile; 3]) -> Self {
+    pub fn new(
+        city: &City,
+        info: &Info,
+        (today, now): (Day, i64),
+        files: [PackageFile; 3],
+    ) -> Self {
         let mut content = Sha256::new();
         for file in &files {
             content.update(&file.sha256);
@@ -71,6 +78,7 @@ impl Manifest {
             version: format!("{}-{fingerprint}", date.replace('-', "")),
             format_version: MAIN_VERSION,
             created_on: date,
+            created_at: now,
             first_day: info.first_day.to_string(),
             last_day: info.last_day.to_string(),
             area: city.area,

@@ -90,6 +90,16 @@ class CityStoreTest {
         CityManifest.fromPayload(payload("v2", createdOn = createdOn, contents = newContents))
 
     @Test
+    fun `the progress of an update never goes back`() {
+        install()
+        val seen = mutableListOf<Long>()
+        install(FakeServer(newContents), newer()) { seen += it }
+        assertEquals(seen.sorted(), seen)
+        assertEquals(contents.getValue("map.pmtiles").size + 300L, seen.first())
+        assertEquals(newer().bytes, seen.last())
+    }
+
+    @Test
     fun `installs a complete city`() {
         val progress = mutableListOf<Long>()
         assertNull(store.installed())
@@ -199,6 +209,20 @@ class CityStoreTest {
     }
 
     @Test
+    fun `tells apart two packages of the same day`() {
+        fun createdAt(second: Long, version: String, contents: Map<String, ByteArray>) =
+            CityManifest.fromPayload(payload(version, contents = contents) { it.put("createdAt", second) })
+        install(manifest = manifest())
+        val second = createdAt(1_780_300_000, "v2", newContents)
+        assertTrue(store.isUpdate(second))
+        install(FakeServer(newContents), second)
+        val first = createdAt(1_780_200_000, "v1", contents)
+        assertFalse(store.isUpdate(first))
+        assertThrows(CityFailure.Older::class.java) { install(manifest = first) }
+        assertFalse(store.isUpdate(manifest()))
+    }
+
+    @Test
     fun `never changes the city during a trip`() {
         isTripRunning = true
         install()
@@ -268,6 +292,8 @@ class CityStoreTest {
             { it.put("version", "../../other") },
             { it.put("version", "") },
             { it.put("createdOn", "soon") },
+            { it.put("createdAt", -1) },
+            { it.put("createdAt", "soon") },
             { it.remove("createdOn") },
             { it.getJSONArray("files").getJSONObject(0).put("name", "../x") },
             { it.getJSONArray("files").getJSONObject(0).put("bytes", -1) },

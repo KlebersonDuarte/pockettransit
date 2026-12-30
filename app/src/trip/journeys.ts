@@ -14,6 +14,15 @@ export function isEstimated(option: TripOption): boolean {
   );
 }
 
+/** Which of the two times that name an option are approximate. */
+export function estimatedEnds(option: TripOption) {
+  const rides = ridesOf(option);
+  return {
+    departure: rides[0]?.isDepartureEstimated ?? false,
+    arrival: rides[rides.length - 1]?.isArrivalEstimated ?? false,
+  };
+}
+
 /** Removes the departures that the person can no longer take. */
 export function stillPossible(
   journeys: TripOption[][],

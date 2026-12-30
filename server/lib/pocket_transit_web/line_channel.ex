@@ -26,7 +26,7 @@ defmodule PocketTransitWeb.LineChannel do
   # After joining, so that no change is lost between the snapshot and the first message.
   @impl true
   def handle_info({:watch, city, line}, socket) do
-    push(socket, "snapshot", Live.watch(city, line))
+    Live.watch(city, line, &push(socket, "snapshot", &1))
     {:noreply, socket}
   end
 

@@ -174,9 +174,10 @@ export function Shell({ city }: { city: City }) {
   const readMiddle = useCallback(async () => {
     const turn = ++reading.current;
     const point = await map.current?.middle();
-    if (!point) return;
+    if (!point) return null;
     const near = await nearestStop(point).catch(() => null);
     if (turn === reading.current) setPicked({ point, near });
+    return { point, near };
   }, []);
   useEffect(() => {
     if (isPicking) readMiddle();
@@ -288,7 +289,7 @@ export function Shell({ city }: { city: City }) {
           </Pressable>
           {base.name === 'start' && <StartPanel />}
           {base.name === 'pick' && (
-            <PickPanel field={base.field} picked={picked} />
+            <PickPanel field={base.field} picked={picked} onRead={readMiddle} />
           )}
           {base.name === 'ways' && <WaysPanel city={city} now={now} />}
           {base.name === 'trip' && from && to && (
@@ -318,7 +319,12 @@ export function Shell({ city }: { city: City }) {
           {base.name === 'prepare' && <PreparePanel course={course} />}
           {base.name === 'guide' && <GuidePanel now={now} />}
           {base.name === 'stop' && (
-            <StopPanel answer={answer} failure={failure} now={now} />
+            <StopPanel
+              answer={answer}
+              failure={failure}
+              now={now}
+              lastDay={city.manifest.lastDay}
+            />
           )}
         </View>
       </View>

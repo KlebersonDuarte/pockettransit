@@ -32,6 +32,8 @@ import {
   formatDistance,
   formatDuration,
   formatTime,
+  marked,
+  spoken,
 } from '../text/format';
 import {
   METAL,
@@ -46,8 +48,15 @@ import { Panel } from '../ui/Panel';
 import { showToast } from '../ui/toast';
 import { IconButton, TextButton, Touch } from '../ui/Touch';
 import { useText } from '../ui/useText';
-import { durationOf, isEstimated, isRide, piecesOf } from './journeys';
+import {
+  durationOf,
+  estimatedEnds,
+  isEstimated,
+  isRide,
+  piecesOf,
+} from './journeys';
 import { LinePlate } from './LinePlate';
+import { NameText } from '../ui/NameText';
 
 const WRONG_CLOCK_SECONDS = 120;
 
@@ -81,8 +90,14 @@ export function TripPanel(props: Props) {
     formatTime(second, day, now.day, messages, firstDay);
   const departure = formatTime(option.departure, day, now.day, messages);
   const elapsed = secondsBetween({ day, second: 0 }, now);
-  const hasLeft = option.departure < elapsed;
-  const about = isEstimated(option);
+  const firstRide = option.steps.find(isRide);
+  const hasLeft = (firstRide ?? option).departure < elapsed;
+  const about = estimatedEnds(option);
+  const arrival = write(option.arrival);
+  const duration = formatDuration(durationOf(option), messages);
+  const hasEstimates =
+    isEstimated(option) ||
+    rides?.some(ride => ride.stops.some(stop => stop.isEstimated));
   const ink = { color: colors.text };
 
   return (
@@ -90,14 +105,19 @@ export function TripPanel(props: Props) {
       header={
         <View style={styles.header}>
           <IconButton icon="back" label={messages.back} onPress={goBack} />
-          <View style={styles.figures} accessible>
-            <Text style={[type.figure, ink]}>
-              {formatDuration(durationOf(option), messages)}
-            </Text>
+          <View
+            style={styles.figures}
+            accessible
+            accessibilityLabel={`${duration}. ${messages.between(
+              spoken(departure, about.departure, messages),
+              spoken(arrival, about.arrival, messages),
+            )}`}
+          >
+            <Text style={[type.figure, ink]}>{duration}</Text>
             <Text style={[type.time, ink]}>
               {messages.between(
-                `${about ? '~' : ''}${departure}`,
-                write(option.arrival),
+                marked(departure, about.departure),
+                marked(arrival, about.arrival),
               )}
             </Text>
           </View>
@@ -120,7 +140,15 @@ export function TripPanel(props: Props) {
           {options.map((other, index) => (
             <Chip
               key={other.departure}
-              label={write(other.departure)}
+              label={marked(
+                write(other.departure),
+                estimatedEnds(other).departure,
+              )}
+              spokenLabel={spoken(
+                write(other.departure),
+                estimatedEnds(other).departure,
+                messages,
+              )}
               isOn={index === chosen}
               onPress={() => chooseDeparture(index)}
             />
@@ -148,7 +176,7 @@ export function TripPanel(props: Props) {
         write={write}
         live={props}
       />
-      {about && (
+      {hasEstimates && (
         <Text style={[type.small, { color: colors.quiet }]}>
           {messages.estimatedTimes}
         </Text>
@@ -247,9 +275,9 @@ function Walk({ walk, to }: { walk: WalkStep; to: Spot }) {
         <HangingStraps />
       </View>
       <View style={styles.walk} accessible>
-        <Text style={[type.strong, { color: colors.text }]}>
+        <NameText style={[type.strong, { color: colors.text }]}>
           {messages.walkTo(walk.to?.name ?? to.name)}
-        </Text>
+        </NameText>
         <Text style={[type.body, { color: colors.quiet }]}>
           {messages.walkDetail(
             formatDuration(walk.seconds, messages),
@@ -346,9 +374,9 @@ function Ride(props: RideProps) {
           />
           <View style={styles.line} accessible>
             <LinePlate line={ride.line} />
-            <Text style={[type.body, styles.grow, ink]}>
+            <NameText style={[type.body, styles.grow, ink]}>
               {messages.towards(ride.headsign || ride.line.name)}
-            </Text>
+            </NameText>
           </View>
           <ComingBuses buses={buses} looked={looked} onLook={onLook} />
           {between.length > 0 && (
@@ -369,9 +397,21 @@ function Ride(props: RideProps) {
                 )}
                 style={styles.passed}
               >
-                <Text style={[type.small, styles.grow, ink]}>{stop.name}</Text>
-                <Text style={[type.small, { color: colors.quiet }]}>
-                  {write(ride.departure + stop.seconds - boarded)}
+                <NameText style={[type.small, styles.grow, ink]}>
+                  {stop.name}
+                </NameText>
+                <Text
+                  accessibilityLabel={spoken(
+                    write(ride.departure + stop.seconds - boarded),
+                    stop.isEstimated,
+                    messages,
+                  )}
+                  style={[type.small, { color: colors.quiet }]}
+                >
+                  {marked(
+                    write(ride.departure + stop.seconds - boarded),
+                    stop.isEstimated,
+                  )}
                 </Text>
               </Animated.View>
             ))}
@@ -402,18 +442,15 @@ function StopLine({ name, stop, time, isEstimated: isAbout }: StopLineProps) {
   const { messages } = useText();
   return (
     <Touch
-      accessibilityLabel={`${name}, ${
-        isAbout ? messages.aboutTime(time) : time
-      }`}
+      accessibilityLabel={`${name}, ${spoken(time, isAbout, messages)}`}
       onPress={() => go({ name: 'stop', stop })}
       style={styles.stopLine}
     >
-      <Text style={[type.strong, styles.grow, { color: colors.text }]}>
+      <NameText style={[type.strong, styles.grow, { color: colors.text }]}>
         {name}
-      </Text>
+      </NameText>
       <Text style={[type.time, { color: colors.text }]}>
-        {isAbout ? '~' : ''}
-        {time}
+        {marked(time, isAbout)}
       </Text>
     </Touch>
   );

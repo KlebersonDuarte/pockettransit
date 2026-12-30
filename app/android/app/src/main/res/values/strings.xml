@@ -5,6 +5,7 @@
     <string name="alert_channel_about">Vibrates and rings before the stop where you get off.</string>
     <string name="take_line">Take line %1$s</string>
     <string name="take_line_text">%2$s, at %1$s</string>
+    <string name="take_line_about">About %2$s, at %1$s</string>
     <string name="leave_at">Get off at %1$s</string>
     <string name="next_stop">%1$s. Next: %2$s</string>
     <string name="next_short">Next stop</string>
@@ -20,6 +21,8 @@
     <string name="off_path_text">The bus took another way, or it is not the right line. Tap to see.</string>
     <string name="interrupted_title">The trip alert stopped</string>
     <string name="interrupted_text">Tap to continue the trip.</string>
+    <string name="ended_title">The trip alert ended</string>
+    <string name="ended_text">The time of this trip is over. Tap to find another way.</string>
     <string name="end_trip">End trip</string>
     <plurals name="stops_left">
         <item quantity="one">%1$d stop left</item>

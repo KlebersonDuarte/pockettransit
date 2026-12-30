@@ -2,7 +2,7 @@
 mod support;
 
 use support::{City, HOUR, date};
-use transit_core::plan::{HolidayTimetable, Planner, When};
+use transit_core::plan::{DayKind, HolidayTimetable, Planner, When};
 use transit_core::timetable::{Coordinate, Line, Timetable};
 
 /// Gives a line of its own to each pattern.
@@ -88,7 +88,9 @@ fn lists_the_next_departures_of_each_line() {
     timetable.patterns[0].headsign = "Centro".into();
     let planner = Planner::new(timetable).unwrap();
     let ask = |stop, second| {
-        planner.departures(stop, date(2026, 6, 10), second, HolidayTimetable::Sunday)
+        let found = planner.departures(stop, date(2026, 6, 10), second, HolidayTimetable::Sunday);
+        assert!(found.special_days.is_empty());
+        found.lines
     };
 
     let found = ask(1, 8 * HOUR + 601);
@@ -122,6 +124,38 @@ fn lists_the_next_departures_of_each_line() {
 }
 
 #[test]
+fn says_when_the_departures_belong_to_another_kind_of_day() {
+    let timetable = with_lines(City::new(2, 2_000.0).line(&[0, 1], 10, &[8 * HOUR]));
+    let last_day = timetable.info.last_day;
+    let planner = Planner::new(timetable).unwrap();
+    let kinds = |day, second, holiday| -> Vec<_> {
+        let found = planner.departures(0, day, second, holiday);
+        let special = found.special_days.into_iter();
+        special.map(|special| (special.day, special.kind)).collect()
+    };
+    let holiday = date(2026, 9, 7);
+    let sunday = HolidayTimetable::Sunday;
+    assert_eq!(
+        kinds(holiday, 7 * HOUR, sunday),
+        [(holiday, DayKind::HolidayAsSunday)]
+    );
+    assert_eq!(
+        kinds(holiday, 7 * HOUR, HolidayTimetable::Weekday),
+        [(holiday, DayKind::HolidayAsWeekday)]
+    );
+    assert_eq!(
+        kinds(holiday.plus(-1), 9 * HOUR, sunday),
+        [(holiday, DayKind::HolidayAsSunday)]
+    );
+    assert_eq!(kinds(holiday.plus(-1), 7 * HOUR, sunday), []);
+    let after = last_day.plus(1);
+    assert_eq!(
+        kinds(after, 7 * HOUR, sunday)[0],
+        (after, DayKind::OutsideTimetable)
+    );
+}
+
+#[test]
 fn cuts_the_path_of_a_ride() {
     let mut city = City::new(4, 1_300.0).line(&[0, 1, 2, 3], 5, &[8 * HOUR]);
     let positions: Vec<Coordinate> = city.0.stops.iter().map(|stop| stop.position).collect();
@@ -141,7 +175,8 @@ fn cuts_the_path_of_a_ride() {
     let planner = Planner::new(city.0).unwrap();
 
     let ride = planner.ride_path(0, 0, 1, 2).unwrap();
-    assert_eq!(ride.stops, [(1, 0), (2, 300)]);
+    let stops: Vec<_> = ride.stops.iter().map(|at| (at.stop, at.seconds)).collect();
+    assert_eq!(stops, [(1, 0), (2, 300)]);
     assert_eq!(ride.path, [positions[1], corner, positions[2]]);
     assert_eq!(straight.ride_path(0, 0, 1, 3).unwrap().path, positions[1..]);
 

@@ -1,10 +1,20 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { core, failure, offer, settle, start, preparePhone } from './phone';
+import {
+  CENTER,
+  core,
+  failure,
+  offer,
+  settle,
+  start,
+  preparePhone,
+} from './phone';
 
 jest.mock('../src/text/messages', () => ({
   ...jest.requireActual('../src/text/messages'),
   phoneLanguage: jest.fn(),
 }));
+
+const LARGER = offer.manifest.replace('10485760', String(30 * 1024 * 1024));
 
 beforeEach(preparePhone);
 afterEach(() => jest.useRealTimers());
@@ -42,6 +52,46 @@ describe('download', () => {
     expect(screen.getByText(/You are on mobile data/)).toBeOnTheScreen();
     expect(screen.getByText('Use mobile data for 10.0 MB')).toBeOnTheScreen();
     expect(core.downloadCity).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the network changed', { isMetered: true }, 'Use mobile data for 10.0 MB'],
+    ['the city grew', { manifest: LARGER }, 'Download 30.0 MB'],
+  ])('asks again when %s before the touch', async (_, change, label) => {
+    await start();
+    core.offerCity.mockResolvedValue({ ...offer, ...change });
+    await fireEvent.press(screen.getByText('Download 10.0 MB'));
+    await settle();
+    expect(core.downloadCity).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText(label));
+    await settle();
+    expect(core.downloadCity).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start after a pause during the last question', async () => {
+    await start();
+    let answer = (_: typeof offer) => {};
+    core.offerCity.mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve;
+      }),
+    );
+    await fireEvent.press(screen.getByText('Download 10.0 MB'));
+    await fireEvent.press(screen.getByText('Pause'));
+    await act(async () => answer(offer));
+    await settle();
+    expect(core.downloadCity).not.toHaveBeenCalled();
+    expect(screen.getByText('Download 10.0 MB')).toBeOnTheScreen();
+  });
+
+  it('deletes the favorites beside the only city of the server', async () => {
+    core.writeNote(
+      'favorites',
+      JSON.stringify({ version: 2, cities: { vila: { home: CENTER } } }),
+    );
+    await start();
+    expect(screen.getByText('Download 10.0 MB')).toBeOnTheScreen();
+    expect(screen.getByText('Delete favorites')).toBeOnTheScreen();
   });
 
   it('continues an interrupted download', async () => {
