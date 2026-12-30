@@ -34,7 +34,7 @@ class CityStore(
 
     fun isUpdate(manifest: CityManifest): Boolean {
         val current = installed()?.manifest ?: return false
-        return manifest.files.toSet() != current.files.toSet() && manifest.createdOn >= current.createdOn
+        return manifest.files.toSet() != current.files.toSet() && !manifest.isOlderThan(current)
     }
 
     /** What does not need to be downloaded, including the files that did not change. */
@@ -49,7 +49,7 @@ class CityStore(
     ): Installed {
         if (manifest.city != city) throw CityFailure.WrongAnswer("the manifest is of another city")
         val current = installed()
-        if (current != null && manifest.createdOn < current.manifest.createdOn) throw CityFailure.Older()
+        if (current != null && manifest.isOlderThan(current.manifest)) throw CityFailure.Older()
         if (current != null && isTripRunning()) throw CityFailure.TripRunning()
         val folder = File(downloads, manifest.version)
         downloads.listFiles()?.filter { it.name != manifest.version }?.forEach { it.deleteRecursively() }
