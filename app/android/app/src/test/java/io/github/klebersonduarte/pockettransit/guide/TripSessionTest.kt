@@ -166,6 +166,14 @@ class TripSessionTest {
         }
     }
 
+    @Test fun knowsWhichDepartureIsApproximate() {
+        val changed = JSONObject(course.json)
+        val first = changed.getJSONArray("rides").getJSONObject(0).getJSONArray("stops").getJSONObject(0)
+        assertTrue(TripCourse(first.put("isEstimated", true).let { changed.toString() }).rides[0].isDepartureEstimated)
+        first.remove("isEstimated")
+        assertFalse(TripCourse(changed.toString()).rides[0].isDepartureEstimated)
+    }
+
     @Test fun refusesATripWithoutRides() {
         val empty = JSONObject(course.json).put("rides", JSONArray())
         assertThrows(IllegalArgumentException::class.java) { TripCourse(empty.toString()) }

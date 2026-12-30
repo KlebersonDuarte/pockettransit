@@ -146,6 +146,9 @@ class TripNotifications(private val context: Context) {
         }
     }
 
+    private fun boardingText(ride: TripCourse.Ride) =
+        if (ride.isDepartureEstimated) R.string.take_line_about else R.string.take_line_text
+
     private fun inProgress(course: TripCourse, update: TripUpdate, progress: Int): Notification {
         val ride = course.rides[update.ride]
         val left = update.stopsLeft + 1
@@ -153,7 +156,7 @@ class TripNotifications(private val context: Context) {
         val (title, text) = when (update.stage) {
             Stage.TO_STOP ->
                 context.getString(R.string.take_line, ride.line) to
-                    context.getString(R.string.take_line_text, ride.stops.first(), timeOf(ride.departure))
+                    context.getString(boardingText(ride), ride.stops.first(), timeOf(ride.departure))
             Stage.ON_BUS ->
                 context.getString(R.string.leave_at, ride.stops.last()) to
                     context.getString(R.string.next_stop, stopsLeft, ride.stops[update.nextStop])

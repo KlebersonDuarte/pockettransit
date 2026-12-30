@@ -29,10 +29,18 @@ pub struct DepartureTime {
     pub is_estimated: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RideStop {
+    pub stop: u16,
+    /// Since the departure of the ride.
+    pub seconds: u32,
+    pub is_estimated: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RidePath {
     /// Stop and seconds since the departure from the first one of the ride.
-    pub stops: Vec<(u16, u32)>,
+    pub stops: Vec<RideStop>,
     pub path: Vec<Coordinate>,
 }
 
@@ -127,7 +135,11 @@ impl Planner {
         let stops = pattern.stops[board..=leave]
             .iter()
             .zip(&times[board..=leave])
-            .map(|(stop, time)| (stop.stop, time.arrival.saturating_sub(start)))
+            .map(|(stop, time)| RideStop {
+                stop: stop.stop,
+                seconds: time.arrival.saturating_sub(start),
+                is_estimated: time.estimated,
+            })
             .collect();
         let position = |stop: u16| self.timetable.stops[usize::from(stop)].position;
         let positions: Vec<Coordinate> = pattern

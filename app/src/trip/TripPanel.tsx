@@ -32,6 +32,8 @@ import {
   formatDistance,
   formatDuration,
   formatTime,
+  marked,
+  spoken,
 } from '../text/format';
 import {
   METAL,
@@ -46,7 +48,13 @@ import { Panel } from '../ui/Panel';
 import { showToast } from '../ui/toast';
 import { IconButton, TextButton, Touch } from '../ui/Touch';
 import { useText } from '../ui/useText';
-import { durationOf, isEstimated, isRide, piecesOf } from './journeys';
+import {
+  durationOf,
+  estimatedEnds,
+  isEstimated,
+  isRide,
+  piecesOf,
+} from './journeys';
 import { LinePlate } from './LinePlate';
 
 const WRONG_CLOCK_SECONDS = 120;
@@ -83,7 +91,9 @@ export function TripPanel(props: Props) {
   const elapsed = secondsBetween({ day, second: 0 }, now);
   const firstRide = option.steps.find(isRide);
   const hasLeft = (firstRide ?? option).departure < elapsed;
-  const about = isEstimated(option);
+  const about = estimatedEnds(option);
+  const arrival = write(option.arrival);
+  const duration = formatDuration(durationOf(option), messages);
   const ink = { color: colors.text };
 
   return (
@@ -91,14 +101,19 @@ export function TripPanel(props: Props) {
       header={
         <View style={styles.header}>
           <IconButton icon="back" label={messages.back} onPress={goBack} />
-          <View style={styles.figures} accessible>
-            <Text style={[type.figure, ink]}>
-              {formatDuration(durationOf(option), messages)}
-            </Text>
+          <View
+            style={styles.figures}
+            accessible
+            accessibilityLabel={`${duration}. ${messages.between(
+              spoken(departure, about.departure, messages),
+              spoken(arrival, about.arrival, messages),
+            )}`}
+          >
+            <Text style={[type.figure, ink]}>{duration}</Text>
             <Text style={[type.time, ink]}>
               {messages.between(
-                `${about ? '~' : ''}${departure}`,
-                write(option.arrival),
+                marked(departure, about.departure),
+                marked(arrival, about.arrival),
               )}
             </Text>
           </View>
@@ -121,7 +136,10 @@ export function TripPanel(props: Props) {
           {options.map((other, index) => (
             <Chip
               key={other.departure}
-              label={write(other.departure)}
+              label={marked(
+                write(other.departure),
+                estimatedEnds(other).departure,
+              )}
               isOn={index === chosen}
               onPress={() => chooseDeparture(index)}
             />
@@ -149,7 +167,7 @@ export function TripPanel(props: Props) {
         write={write}
         live={props}
       />
-      {about && (
+      {isEstimated(option) && (
         <Text style={[type.small, { color: colors.quiet }]}>
           {messages.estimatedTimes}
         </Text>
@@ -372,7 +390,10 @@ function Ride(props: RideProps) {
               >
                 <Text style={[type.small, styles.grow, ink]}>{stop.name}</Text>
                 <Text style={[type.small, { color: colors.quiet }]}>
-                  {write(ride.departure + stop.seconds - boarded)}
+                  {marked(
+                    write(ride.departure + stop.seconds - boarded),
+                    stop.isEstimated,
+                  )}
                 </Text>
               </Animated.View>
             ))}
@@ -403,9 +424,7 @@ function StopLine({ name, stop, time, isEstimated: isAbout }: StopLineProps) {
   const { messages } = useText();
   return (
     <Touch
-      accessibilityLabel={`${name}, ${
-        isAbout ? messages.aboutTime(time) : time
-      }`}
+      accessibilityLabel={`${name}, ${spoken(time, isAbout, messages)}`}
       onPress={() => go({ name: 'stop', stop })}
       style={styles.stopLine}
     >
@@ -413,8 +432,7 @@ function StopLine({ name, stop, time, isEstimated: isAbout }: StopLineProps) {
         {name}
       </Text>
       <Text style={[type.time, { color: colors.text }]}>
-        {isAbout ? '~' : ''}
-        {time}
+        {marked(time, isAbout)}
       </Text>
     </Touch>
   );

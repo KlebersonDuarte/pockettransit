@@ -20,6 +20,8 @@ import {
   formatDuration,
   formatTime,
   dayOf,
+  marked,
+  spoken,
 } from '../text/format';
 import { RAIL, type, useTheme } from '../theme/theme';
 import { Panel } from '../ui/Panel';
@@ -30,7 +32,7 @@ import { Handrail } from './Handrail';
 import type { OptionsAnswer } from './journeys';
 import {
   durationOf,
-  isEstimated,
+  estimatedEnds,
   piecesOf,
   remarksOf,
   stillPossible,
@@ -381,14 +383,16 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const [first, ...others] = options;
   const pieces = useMemo(() => piecesOf(first), [first]);
   const delay = Math.min(index, 5) * 60;
-  const about = isEstimated(first) ? '~' : '';
+  const about = estimatedEnds(first);
   const firstDay = dayOf(first.departure, day);
   const write = (second: number) =>
     formatTime(second, day, today, messages, firstDay);
   const departure = formatTime(first.departure, day, today, messages, day);
   const next = others
     .slice(0, NEXT_TIMES)
-    .map(option => write(option.departure));
+    .map(option =>
+      marked(write(option.departure), estimatedEnds(option).departure),
+    );
   const duration = formatDuration(durationOf(first), messages);
   const details = [
     messages.transfers(first.transfers),
@@ -398,7 +402,11 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
   const lines = pieces.flatMap(piece =>
     piece.kind === 'ride' ? [piece.ride.line.number] : [],
   );
-  const times = messages.between(`${about}${departure}`, write(first.arrival));
+  const arrival = write(first.arrival);
+  const times = messages.between(
+    marked(departure, about.departure),
+    marked(arrival, about.arrival),
+  );
 
   return (
     <Animated.View entering={FadeInDown.duration(260).delay(delay)}>
@@ -406,7 +414,10 @@ function WayCard({ index, options, remark, day, today }: WayCardProps) {
         accessibilityLabel={[
           duration,
           remark,
-          times.replace('~', ''),
+          messages.between(
+            spoken(departure, about.departure, messages),
+            spoken(arrival, about.arrival, messages),
+          ),
           lines.join(', '),
           ...details,
         ]

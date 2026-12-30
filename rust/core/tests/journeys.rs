@@ -175,7 +175,8 @@ fn cuts_the_path_of_a_ride() {
     let planner = Planner::new(city.0).unwrap();
 
     let ride = planner.ride_path(0, 0, 1, 2).unwrap();
-    assert_eq!(ride.stops, [(1, 0), (2, 300)]);
+    let stops: Vec<_> = ride.stops.iter().map(|at| (at.stop, at.seconds)).collect();
+    assert_eq!(stops, [(1, 0), (2, 300)]);
     assert_eq!(ride.path, [positions[1], corner, positions[2]]);
     assert_eq!(straight.ride_path(0, 0, 1, 3).unwrap().path, positions[1..]);
 

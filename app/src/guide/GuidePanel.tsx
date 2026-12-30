@@ -10,7 +10,7 @@ import {
   tripReadiness,
 } from '../core/transitCore';
 import { goBack, planBetween } from '../state/navigation';
-import { formatDistance, formatTime } from '../text/format';
+import { formatDistance, formatTime, spoken } from '../text/format';
 import type { Messages } from '../text/messages';
 import { type, useTheme } from '../theme/theme';
 import type { IconName } from '../ui/Icon';
@@ -21,7 +21,7 @@ import { showToast } from '../ui/toast';
 import { IconButton, TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
 import { BusSign } from './BusSign';
-import type { Course } from './course';
+import type { Course, CourseRide } from './course';
 import type { TripUpdate } from './guideState';
 import { finishTrip, guide } from './guideState';
 import { RideRail } from './RideRail';
@@ -97,7 +97,7 @@ export function GuidePanel({ now }: { now: Moment }) {
           text={messages.thenTake(
             next.line,
             next.stops[0].name,
-            clockTime(next.stops[0].second),
+            departureOf(next, messages),
           )}
         />
       )}
@@ -107,7 +107,11 @@ export function GuidePanel({ now }: { now: Moment }) {
         <Fact
           icon="clock"
           text={messages.expectedArrival(
-            formatTime(update.arrival, course.day, now.day, messages),
+            spoken(
+              formatTime(update.arrival, course.day, now.day, messages),
+              course.isArrivalEstimated,
+              messages,
+            ),
           )}
         />
       )}
@@ -153,6 +157,9 @@ function StartingPanel() {
   );
 }
 
+const departureOf = ({ stops: [first] }: CourseRide, messages: Messages) =>
+  spoken(clockTime(first.second), first.isEstimated, messages);
+
 function signOf(
   { rides, destination }: Course,
   update: TripUpdate,
@@ -174,7 +181,10 @@ function signOf(
   if (stage === 'toStop') {
     return {
       title: messages.takeLine(line, headsign),
-      detail: messages.takeAt(stops[0].name, clockTime(stops[0].second)),
+      detail: messages.takeAt(
+        stops[0].name,
+        departureOf(rides[update.ride], messages),
+      ),
     };
   }
   if (stage === 'onBus') {

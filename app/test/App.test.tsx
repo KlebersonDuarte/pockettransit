@@ -56,7 +56,7 @@ it('finds a trip and shows it step by step', async () => {
   expect(screen.getByText('towards Estação')).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('2 stops between'));
   expect(screen.getByText('Escola')).toBeOnTheScreen();
-  expect(screen.getByText('08:08')).toBeOnTheScreen();
+  expect(screen.getByText('~08:08')).toBeOnTheScreen();
 });
 
 it('shows the next buses of a stop touched on the map', async () => {

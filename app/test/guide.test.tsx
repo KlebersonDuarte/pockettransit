@@ -380,3 +380,26 @@ it('keeps the trip when the location for another way comes too late', async () =
   expect(core.endTrip).not.toHaveBeenCalled();
   expect(guide.get()).not.toBeNull();
 });
+
+it('says that an estimated time is approximate during the trip', async () => {
+  const [ride] = course.rides;
+  const [first, ...others] = ride.stops;
+  const estimated = {
+    ...course,
+    isArrivalEstimated: true,
+    rides: [{ ...ride, stops: [{ ...first, isEstimated: true }, ...others] }],
+  };
+  core.currentTrip.mockResolvedValue({
+    course: JSON.stringify(estimated),
+    update: JSON.stringify(updateAt('start')),
+  });
+  await start();
+  expect(screen.getByText(/^about \d\d:\d\d, at /)).toBeOnTheScreen();
+  expect(screen.getByText(/^Expected arrival: about /)).toBeOnTheScreen();
+});
+
+it('ignores an update of a ride that this trip does not have', async () => {
+  await openRunning('riding');
+  await receive(JSON.stringify({ ...updateAt('riding'), ride: 7 }));
+  expect(guide.get()?.update?.ride).toBe(0);
+});

@@ -107,6 +107,6 @@ export type ApproachingBus = {
 };
 
 export type RideDetails = {
-  stops: (StopPoint & { seconds: number })[];
+  stops: (StopPoint & { seconds: number; isEstimated: boolean })[];
   path: [number, number][];
 };

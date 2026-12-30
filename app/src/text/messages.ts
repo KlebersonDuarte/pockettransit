@@ -234,7 +234,7 @@ const en = {
   spaceUsed: (size: string) => `${size} on this phone`,
   privacyTitle: 'Your data',
   privacy:
-    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask or during a trip with alert, and never leaves this phone. The trip in progress is deleted when it ends. While you look at a trip that leaves within an hour, the app asks the server for the live buses of its lines. The server sees only the lines and the internet address of the phone, and keeps nothing. Favorites stay only here, and disappear when you delete them or uninstall the app.',
+    'There is no account, no advertising and no tracking. Searches are not saved. Your location is read only when you ask or during a trip with alert, and never leaves this phone. The trip in progress is deleted when it ends. When it opens, the app asks the server whether the city has a new timetable. While you look at a trip that leaves within an hour, it also asks for the live buses of its lines. The server sees only the city, the lines and the internet address of the phone, and keeps nothing. Favorites stay only here, and disappear when you delete them or uninstall the app.',
   deleteFavorites: 'Delete favorites',
   confirmDelete: 'Delete everything saved, in every city?',
   confirm: 'Delete',
@@ -518,7 +518,7 @@ const pt: Messages = {
   spaceUsed: size => `${size} neste celular`,
   privacyTitle: 'Seus dados',
   privacy:
-    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede ou durante uma viagem com aviso, e nunca sai deste celular. A viagem em andamento é apagada quando termina. Enquanto você olha uma viagem que sai em até uma hora, o app pede ao servidor os ônibus ao vivo das linhas dela. O servidor vê só as linhas e o endereço de internet do celular, e não guarda nada. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
+    'Não há conta, propaganda nem rastreamento. As buscas não são guardadas. Sua localização só é lida quando você pede ou durante uma viagem com aviso, e nunca sai deste celular. A viagem em andamento é apagada quando termina. Ao abrir, o app pergunta ao servidor se a cidade tem horários novos. Enquanto você olha uma viagem que sai em até uma hora, ele também pede os ônibus ao vivo das linhas dela. O servidor vê só a cidade, as linhas e o endereço de internet do celular, e não guarda nada. Os favoritos ficam só aqui e somem quando você apaga ou desinstala o app.',
   deleteFavorites: 'Apagar favoritos',
   confirmDelete: 'Apagar tudo o que foi salvo, em todas as cidades?',
   confirm: 'Apagar',

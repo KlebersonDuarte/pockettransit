@@ -20,6 +20,10 @@ export function Notices(props: Props) {
   const { language, messages } = useText();
   const has = (kind: SpecialDay['kind']) =>
     specialDays.find(special => special.kind === kind);
+  // The night before the first day is also outside, and nothing ended.
+  const hasEnded = specialDays.some(
+    ({ kind, day }) => kind === 'outsideTimetable' && day > lastDay,
+  );
   const asSunday = has('holidayAsSunday');
   const asWeekday = has('holidayAsWeekday');
   const nameOf = (day: string) => {
@@ -30,7 +34,7 @@ export function Notices(props: Props) {
   if (isOutsideWindow) lines.push(messages.outsideWindow);
   if (asSunday) lines.push(messages.holidayAsSunday(nameOf(asSunday.day)));
   if (asWeekday) lines.push(messages.holidayAsWeekday(nameOf(asWeekday.day)));
-  if (has('outsideTimetable')) {
+  if (hasEnded) {
     lines.push(messages.outsideTimetable(formatDate(lastDay, language)));
   }
   if (!lines.length) return null;

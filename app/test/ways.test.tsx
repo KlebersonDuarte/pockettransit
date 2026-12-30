@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { PlanAnswer } from '../src/core/answers';
 import { goBack, navigation, planBetween } from '../src/state/navigation';
+import type { OptionsAnswer } from '../src/trip/journeys';
 import { contract } from './contracts';
 import {
   CENTER,
@@ -141,6 +142,34 @@ describe('ways', () => {
     await fireEvent.press(screen.getByText('Show the ways'));
     await settle();
     expect(asked('plan').at(-1).moment.day).toBe('2026-06-11');
+  });
+
+  it('marks only the time that is approximate', async () => {
+    const answer = contract<PlanAnswer>('plan').answer as OptionsAnswer;
+    const [option] = answer.journeys[0];
+    const withMarks = (departure: boolean, arrival: boolean) => ({
+      ...option,
+      steps: option.steps.map(step =>
+        step.step === 'ride'
+          ? {
+              ...step,
+              isDepartureEstimated: departure,
+              isArrivalEstimated: arrival,
+            }
+          : step,
+      ),
+    });
+    answers.plan = {
+      ...answer,
+      journeys: [[withMarks(false, true), withMarks(true, false)]],
+    };
+    await start();
+    await search();
+    expect(
+      screen.getByLabelText(/^[^~]* to about \d\d:\d\d/),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/^\d\d:\d\d to ~\d\d:\d\d$/)).toBeOnTheScreen();
+    expect(screen.getByText(/then ~\d\d:\d\d/i)).toBeOnTheScreen();
   });
 
   it('offers another try after a failure', async () => {

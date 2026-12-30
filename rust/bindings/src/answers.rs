@@ -158,10 +158,12 @@ pub struct RideAnswer<'a> {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RideStopAnswer<'a> {
     #[serde(flatten)]
     stop: StopAnswer<'a>,
     seconds: u32,
+    is_estimated: bool,
 }
 
 fn degrees(value: i32) -> f64 {
@@ -410,9 +412,10 @@ impl<'a> RideAnswer<'a> {
             stops: ride
                 .stops
                 .into_iter()
-                .map(|(stop, seconds)| RideStopAnswer {
-                    stop: StopAnswer::new(timetable, stop),
-                    seconds,
+                .map(|at| RideStopAnswer {
+                    stop: StopAnswer::new(timetable, at.stop),
+                    seconds: at.seconds,
+                    is_estimated: at.is_estimated,
                 })
                 .collect(),
             path: ride.path.into_iter().map(lon_lat).collect(),
