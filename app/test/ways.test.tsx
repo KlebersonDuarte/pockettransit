@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { PlanAnswer } from '../src/core/answers';
-import { goBack, navigation, planBetween } from '../src/state/navigation';
+import { go, goBack, navigation, planBetween } from '../src/state/navigation';
 import type { OptionsAnswer } from '../src/trip/journeys';
 import { contract } from './contracts';
 import {
@@ -111,6 +111,55 @@ describe('ways', () => {
     await settle(3 * 60 * 1000);
     expect(screen.queryByText('My location')).toBeNull();
     expect(asked('plan')).toHaveLength(2);
+  });
+
+  const lateLocation = async () => {
+    let answer = (_: object) => {};
+    core.locate.mockReturnValue(
+      new Promise(resolve => {
+        answer = resolve as typeof answer;
+      }) as never,
+    );
+    await start();
+    await act(async () =>
+      planBetween({ ...CENTER, name: 'My location', isHere: true }, STATION),
+    );
+    await settle();
+    return (place: object) =>
+      act(async () => answer({ ...place, accuracy: 10 }));
+  };
+
+  it('does not say that the bus left while it looks for the person', async () => {
+    const answer = await lateLocation();
+    const before = asked('plan').length;
+    await settle(3 * 60 * 60 * 1000);
+    expect(core.locate).toHaveBeenCalledTimes(1);
+    expect(asked('plan').length).toBeGreaterThan(before);
+    await answer(CENTER);
+  });
+
+  it('reads the location only while the person looks at the ways', async () => {
+    const answer = await lateLocation();
+    await act(async () => go({ name: 'time' }));
+    await settle(5 * 60 * 1000);
+    expect(core.locate).not.toHaveBeenCalled();
+    await act(async () => goBack());
+    await settle();
+    expect(core.locate).toHaveBeenCalledTimes(1);
+    await answer(CENTER);
+  });
+
+  it('keeps the new search when the location comes late', async () => {
+    const answer = await lateLocation();
+    await settle(3 * 60 * 1000);
+    await fireEvent.press(screen.getByText('Leaving now'));
+    await fireEvent.press(screen.getByText('Leave at'));
+    await fireEvent.press(screen.getByText('Show the ways'));
+    await settle();
+    const before = asked('plan').length;
+    await answer({ lat: CENTER.lat, lon: CENTER.lon });
+    await settle();
+    expect(asked('plan')).toHaveLength(before);
   });
 
   it('does not change the search that the person left', async () => {

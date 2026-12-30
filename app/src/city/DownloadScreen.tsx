@@ -78,6 +78,7 @@ export function DownloadScreen({ state }: Props) {
             {messages.downloadPrivacy}
           </Text>
         )}
+        {download.step !== 'downloading' && <DeleteFavorites />}
       </>
     );
   };

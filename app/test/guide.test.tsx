@@ -1,5 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AppState, Linking, PermissionsAndroid } from 'react-native';
+import {
+  AppState,
+  Linking,
+  PermissionsAndroid,
+  ScrollView,
+} from 'react-native';
 import type { PlanAnswer, RideDetails } from '../src/core/answers';
 import { courseOf, placesOnRail, pointOnPath } from '../src/guide/course';
 import type { TripUpdate } from '../src/guide/guideState';
@@ -396,6 +401,19 @@ it('says that an estimated time is approximate during the trip', async () => {
   await start();
   expect(screen.getByText(/^about \d\d:\d\d, at /)).toBeOnTheScreen();
   expect(screen.getByText(/^Expected arrival: about /)).toBeOnTheScreen();
+});
+
+it('brings the sign back into sight when it is time to get off', async () => {
+  const scrollTo = jest
+    .spyOn(
+      ScrollView.prototype as never as { scrollTo: () => void },
+      'scrollTo',
+    )
+    .mockImplementation(() => undefined);
+  await openRunning('riding');
+  scrollTo.mockClear();
+  await receive(JSON.stringify(updateAt('getOff')));
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 }));
 });
 
 it('ignores an update of a ride that this trip does not have', async () => {

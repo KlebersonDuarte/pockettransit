@@ -94,6 +94,9 @@ export function TripPanel(props: Props) {
   const about = estimatedEnds(option);
   const arrival = write(option.arrival);
   const duration = formatDuration(durationOf(option), messages);
+  const hasEstimates =
+    isEstimated(option) ||
+    rides?.some(ride => ride.stops.some(stop => stop.isEstimated));
   const ink = { color: colors.text };
 
   return (
@@ -140,6 +143,11 @@ export function TripPanel(props: Props) {
                 write(other.departure),
                 estimatedEnds(other).departure,
               )}
+              spokenLabel={spoken(
+                write(other.departure),
+                estimatedEnds(other).departure,
+                messages,
+              )}
               isOn={index === chosen}
               onPress={() => chooseDeparture(index)}
             />
@@ -167,7 +175,7 @@ export function TripPanel(props: Props) {
         write={write}
         live={props}
       />
-      {isEstimated(option) && (
+      {hasEstimates && (
         <Text style={[type.small, { color: colors.quiet }]}>
           {messages.estimatedTimes}
         </Text>
@@ -389,7 +397,14 @@ function Ride(props: RideProps) {
                 style={styles.passed}
               >
                 <Text style={[type.small, styles.grow, ink]}>{stop.name}</Text>
-                <Text style={[type.small, { color: colors.quiet }]}>
+                <Text
+                  accessibilityLabel={spoken(
+                    write(ride.departure + stop.seconds - boarded),
+                    stop.isEstimated,
+                    messages,
+                  )}
+                  style={[type.small, { color: colors.quiet }]}
+                >
                   {marked(
                     write(ride.departure + stop.seconds - boarded),
                     stop.isEstimated,

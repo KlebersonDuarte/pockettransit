@@ -39,6 +39,7 @@ export function DeleteFavorites() {
         label={messages.confirm}
         onPress={() => {
           deleteFavorites();
+          setIsAsking(false);
           showToast(messages.deleted);
         }}
       />

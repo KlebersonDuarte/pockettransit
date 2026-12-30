@@ -11,7 +11,7 @@ import {
   togglePlace,
 } from '../favorites/favorites';
 import { chooseSpot, goBack, navigation } from '../state/navigation';
-import { formatTime } from '../text/format';
+import { formatTime, marked, spoken } from '../text/format';
 import { type, useTheme } from '../theme/theme';
 import { LinePlate } from '../trip/LinePlate';
 import { Notices } from '../trip/Notices';
@@ -151,15 +151,16 @@ function Departing({ line, moment, now }: DepartingProps) {
   const { fontScale } = useLayout();
   const { day } = moment;
   const elapsed = secondsBetween({ day, second: 0 }, now);
-  const [first, ...others] = line.times;
+  const [first] = line.times;
   if (!first) return null;
-  const write = (time: { second: number; isEstimated: boolean }) =>
-    `${time.isEstimated ? '~' : ''}${formatTime(
-      time.second,
-      day,
-      now.day,
-      messages,
-    )}`;
+  const written = line.times.map(({ second, isEstimated }) => {
+    const time = formatTime(second, day, now.day, messages);
+    return {
+      shown: marked(time, isEstimated),
+      spoken: spoken(time, isEstimated, messages),
+    };
+  });
+  const [next, ...later] = written;
   const left = first.second - elapsed;
   return (
     <View accessible style={[styles.departing, { borderColor: colors.line }]}>
@@ -170,14 +171,24 @@ function Departing({ line, moment, now }: DepartingProps) {
         <Text style={[type.strong, { color: colors.text }]}>
           {line.headsign || line.line.name}
         </Text>
-        {others.length > 0 && (
-          <Text style={[type.small, { color: colors.quiet }]}>
-            {messages.then(others.map(write).join(', '))}
+        {later.length > 0 && (
+          <Text
+            accessibilityLabel={messages.then(
+              later.map(time => time.spoken).join(', '),
+            )}
+            style={[type.small, { color: colors.quiet }]}
+          >
+            {messages.then(later.map(time => time.shown).join(', '))}
           </Text>
         )}
       </View>
       <View style={styles.next}>
-        <Text style={[type.time, { color: colors.text }]}>{write(first)}</Text>
+        <Text
+          accessibilityLabel={next!.spoken}
+          style={[type.time, { color: colors.text }]}
+        >
+          {next!.shown}
+        </Text>
         {left < SOON_SECONDS && (
           <Text style={[type.small, { color: colors.structure }]}>
             {messages.inMinutes(Math.floor(left / 60))}

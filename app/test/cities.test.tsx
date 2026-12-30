@@ -222,6 +222,7 @@ it('deletes the favorites even without a city', async () => {
   await start();
   await press('Delete favorites');
   await press('Delete');
+  expect(screen.queryByText(/^Delete everything saved/)).toBeNull();
   expect(core.readNote('favorites')).toBeNull();
   expect(screen.queryByText('Delete favorites')).toBeNull();
 });

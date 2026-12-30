@@ -47,19 +47,18 @@ export function GuidePanel({ now }: { now: Moment }) {
   const ride = course.rides[update.ride];
   const next = course.rides[update.ride + 1];
   const isLost = update.isOffPath || update.hasPassed;
+  const isCalling = update.mustGetOff || update.hasPassed;
   return (
     <Panel
       header={
         <View style={styles.header}>
           <IconButton icon="back" label={messages.back} onPress={goBack} />
           <View style={styles.sign}>
-            <BusSign
-              {...signOf(course, update, messages)}
-              isLit={update.mustGetOff || update.hasPassed}
-            />
+            <BusSign {...signOf(course, update, messages)} isLit={isCalling} />
           </View>
         </View>
       }
+      isCalling={isCalling}
       footer={isLost ? <PlanAgain course={course} /> : <EndTrip />}
     >
       {update.stage === 'onBus' && (

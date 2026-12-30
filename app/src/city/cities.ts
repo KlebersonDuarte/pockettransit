@@ -19,7 +19,7 @@ import { currentScreen, goToStart, navigation } from '../state/navigation';
 import { createStore } from '../state/store';
 import { forgetPlan } from '../trip/plan';
 import { cityDownload, cityState } from './cityState';
-import { costsMore, forgetUpdate, isChangingCity } from './cityUpdate';
+import { forgetUpdate, isChangingCity, offerAgain } from './cityUpdate';
 
 export type KnownCities = {
   installed: InstalledCity[];
@@ -162,8 +162,8 @@ export async function startDownload(): Promise<boolean> {
   const { city, offer } = asked;
   cityDownload.set({ city, step: 'downloading', offer, percent: 0 });
   try {
-    const latest = await offerCity(city);
-    if (costsMore(latest, offer)) {
+    const latest = await offerAgain(city, offer);
+    if (latest) {
       cityDownload.set({ city, step: 'offered', offer: latest, failure: null });
       return false;
     }

@@ -1,6 +1,7 @@
 import { cityMoment } from '../core/clock';
 import type { Failure, Offer } from '../core/transitCore';
 import {
+  cancelDownload,
   downloadCity,
   failureOf,
   missingBytes,
@@ -30,6 +31,23 @@ let lastCheck = -Infinity;
 
 export function forgetLastCheck() {
   lastCheck = -Infinity;
+}
+
+let isPaused = false;
+
+export function pauseDownload() {
+  isPaused = true;
+  cancelDownload();
+}
+
+/** The last offer, or null when the person agreed with it and still waits. */
+export async function offerAgain(
+  name: string,
+  shown: Offer,
+): Promise<Offer | null> {
+  isPaused = false;
+  const latest = await offerCity(name);
+  return isPaused || costsMore(latest, shown) ? latest : null;
 }
 
 const isBusy = () => cityUpdate.get().status === 'downloading';
@@ -69,7 +87,7 @@ async function askOffer(failure: Failure | null): Promise<CityUpdate> {
 }
 
 /** The person agreed with a size and a network, and both can change before the touch. */
-export function costsMore(latest: Offer, shown: Offer): boolean {
+function costsMore(latest: Offer, shown: Offer): boolean {
   return (
     (latest.isMetered && !shown.isMetered) ||
     missingBytes(latest) > missingBytes(shown)
@@ -98,10 +116,15 @@ export async function startUpdate(): Promise<boolean> {
   const shown = cityUpdate.get();
   const name = openName();
   if (shown.status !== 'offered' || !name || isChangingCity()) return false;
+  isPaused = false;
   cityUpdate.set({ status: 'downloading', percent: 0 });
   try {
     const latest = await askOffer(null);
-    if (latest.status !== 'offered' || costsMore(latest.offer, shown.offer)) {
+    if (
+      latest.status !== 'offered' ||
+      isPaused ||
+      costsMore(latest.offer, shown.offer)
+    ) {
       cityUpdate.set(latest);
       return false;
     }

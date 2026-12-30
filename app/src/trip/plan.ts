@@ -83,15 +83,20 @@ export async function calculate(search: Search, timeZone: string) {
 
 let isLocating = false;
 
-/** "My location" is another place after a while, so an old plan asks for it again. */
+/**
+ * "My location" is another place after a while, so an old plan asks for it again.
+ * The known place answers first, because finding the person can take long.
+ */
 export async function renew(
   search: Search,
   timeZone: string,
   messages: Messages,
 ) {
   const field = search.from.isHere ? 'from' : search.to.isHere ? 'to' : null;
-  if (!field) return calculate(search, timeZone);
-  if (isLocating) return;
+  const isLookedAt = () => currentScreen(navigation.get()).name === 'ways';
+  if (field && !isLookedAt()) return;
+  calculate(search, timeZone);
+  if (!field || isLocating) return;
   isLocating = true;
   const before = search[field];
   const spot = await locate().then(
@@ -100,8 +105,6 @@ export async function renew(
     () => lastingSpot(before, messages),
   );
   isLocating = false;
-  const state = navigation.get();
-  if (state[field] !== before || currentScreen(state).name !== 'ways') return;
-  if (spot === before) calculate(search, timeZone);
-  else moveEnd(field, spot);
+  const isWanted = navigation.get()[field] === before && isLookedAt();
+  if (isWanted && spot !== before) moveEnd(field, spot);
 }

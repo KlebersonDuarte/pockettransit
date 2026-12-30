@@ -111,7 +111,7 @@ On national holidays the city labels its buses with weekday trips, so near a str
 
 - The alert happens when the bus leaves the stop before the right one, or 400 m before it, whichever comes first.
 - Without GPS, the trip follows the timetable and says so.
-- The location never leaves the phone. The trip in progress is deleted when it ends, or six hours after its arrival when the application stayed closed.
+- The location never leaves the phone. The trip in progress is deleted when it ends, or the next time the application opens, when six hours have passed since the arrival.
 
 The alert is a help and can fail. The application says it before the first trip.
 

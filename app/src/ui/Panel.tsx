@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,18 +18,31 @@ const LARGE_TEXT = 1.5;
 type Props = {
   header?: ReactNode;
   hasRail?: boolean;
+  /** Something in the header cannot wait for the person to look up. */
+  isCalling?: boolean;
   /** The main action, always in sight. */
   footer?: ReactNode;
   children?: ReactNode;
 };
 
 /** The part of the screen that the thumb reaches. */
-export function Panel({ header, hasRail = false, footer, children }: Props) {
+export function Panel(props: Props) {
+  const {
+    header,
+    hasRail = false,
+    isCalling = false,
+    footer,
+    children,
+  } = props;
   const { colors } = useTheme();
   const { isSideBySide, fontScale } = useLayout();
   // A tall header would push the main action out of the screen.
   const isHeaderInside = fontScale >= LARGE_TEXT;
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (isCalling) scroll.current?.scrollTo({ y: 0 });
+  }, [isCalling]);
   const sides = {
     paddingLeft: 20 + (isSideBySide ? 0 : insets.left),
     paddingRight: 20 + insets.right,
@@ -52,6 +67,7 @@ export function Panel({ header, hasRail = false, footer, children }: Props) {
         <View style={[styles.header, sides]}>{header}</View>
       )}
       <ScrollView
+        ref={scroll}
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
