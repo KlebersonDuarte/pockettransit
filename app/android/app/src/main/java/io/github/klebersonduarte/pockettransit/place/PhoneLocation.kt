@@ -77,7 +77,7 @@ class PhoneLocation(private val context: Context) {
     private companion object {
         val PROVIDERS = listOf("fused", LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
         const val LONGEST_MILLIS = 15_000L
-        const val RECENT_SECONDS = 60L
+        const val RECENT_SECONDS = 15L
         const val RECENT_METERS = 100f
     }
 }
