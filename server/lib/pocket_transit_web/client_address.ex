@@ -4,16 +4,16 @@ defmodule PocketTransitWeb.ClientAddress do
   @doc "The last forwarded address is the one that the proxy itself saw."
   def of(peer, headers) do
     with true <- peer in Application.fetch_env!(:pocket_transit, :trusted_proxies),
-         {_, forwarded} <- List.keyfind(headers, "x-forwarded-for", 0),
-         last = forwarded |> String.split(",") |> List.last() |> String.trim(),
-         {:ok, address} <- parse(last) do
+         lines = for({"x-forwarded-for", line} <- headers, do: line),
+         last = lines |> Enum.join(",") |> String.split(",") |> List.last(),
+         {:ok, address} <- last |> String.trim() |> parse() do
       network(address)
     else
       _ -> network(peer)
     end
   end
 
-  def parse(text), do: text |> String.to_charlist() |> :inet.parse_strict_address()
+  def parse(text), do: text |> :binary.bin_to_list() |> :inet.parse_strict_address()
 
   # A home has a whole /64 of IPv6, so each address of it cannot count as somebody else.
   defp network({0, 0, 0, 0, 0, 0xFFFF, _, _} = mapped), do: mapped
