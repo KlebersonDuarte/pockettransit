@@ -6,7 +6,9 @@ out="${1:-$root/rust/generated/kotlin}"
 
 cd "$root/rust"
 cargo build --locked --package transit-bindings
-library="${CARGO_TARGET_DIR:-$root/rust/target}/debug/libtransit_core_ffi.so"
+extension=so
+[ "$(uname)" = Darwin ] && extension=dylib
+library="${CARGO_TARGET_DIR:-$root/rust/target}/debug/libtransit_core_ffi.$extension"
 
 rm -rf "$out"
 cargo run --quiet --locked --package uniffi-bindgen -- \
