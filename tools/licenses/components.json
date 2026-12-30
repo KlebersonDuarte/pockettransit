@@ -27,6 +27,14 @@
     { "name": "fmt", "license": "MIT", "text": "fmt" },
     { "name": "Folly", "license": "Apache-2.0", "text": "Apache-2.0" },
     { "name": "glog", "license": "BSD-3-Clause", "text": "glog" },
+    { "name": "HarfBuzz", "license": "HarfBuzz", "text": "HarfBuzz" },
+    { "name": "libffi", "license": "MIT", "text": "libffi" },
+    { "name": "libjpeg-turbo", "license": "BSD-3-Clause AND IJG", "text": "libjpeg-turbo" },
+    { "name": "MapLibre Tile", "license": "MIT", "text": "MapLibre-Tile" },
+    { "name": "nunicode", "license": "MIT", "text": "nunicode" },
+    { "name": "PMTiles", "license": "BSD-3-Clause", "text": "PMTiles" },
+    { "name": "Rust standard library", "license": "MIT", "text": "Rust-MIT" },
+    { "name": "unordered_dense", "license": "MIT", "text": "unordered_dense" },
     { "name": "LLVM libc++", "license": "Apache-2.0 WITH LLVM-exception", "text": "LLVM" }
   ]
 }

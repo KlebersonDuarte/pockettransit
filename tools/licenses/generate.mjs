@@ -40,6 +40,7 @@ function addJavaScript() {
       .filter(Boolean)
       .map(folder => folder.slice(folder.lastIndexOf('app/node_modules'))),
   );
+  if (!folders.size) throw new Error('No library found in the source map');
   for (const folder of folders) {
     const { name, license } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
     const file = licenseFile(folder, license);
@@ -86,9 +87,11 @@ function addAndroid() {
   const lines = readFileSync(gradleList, 'utf8').split('\n');
   const libraries = new Map();
   for (const line of lines) {
-    const [, group, name, asked, , used] =
-      line.match(/--- ([\w.-]+):([\w.-]+)(?::([\w.-]+))?( -> ([\w.-]+))?/) ?? [];
-    if (group) libraries.set(`${group}:${name}`, [group, name, used ?? asked]);
+    const [, asked, , used] = line.match(/--- ([\w.-]+:[\w.:-]+)( -> ([\w.:-]+))?/) ?? [];
+    if (!asked) continue;
+    // Gradle changes only the version, or the whole library.
+    const [group, name, version] = (used?.includes(':') ? used : asked).split(':');
+    libraries.set(`${group}:${name}`, [group, name, used && !used.includes(':') ? used : version]);
   }
   for (const [id, [group, name, version]] of libraries) {
     const known = Object.entries(extras.android).find(([start]) => id.startsWith(start))?.[1];

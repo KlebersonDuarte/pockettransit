@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+root="$(cd "$(dirname "$0")/.." && pwd)"
 apk="$1"
 tools="$ANDROID_HOME/build-tools/37.0.0"
 readelf="$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf)"
@@ -25,6 +26,8 @@ while read -r library; do
     fi
   done < <("$readelf" -lW "$library" | awk '$1 == "LOAD" { print $NF }')
 done < <(find "$work/lib" -name '*.so')
+
+node "$root/tools/licenses/check-libraries.mjs" "$work/lib" || failed=1
 
 [ -s "$work/assets/map/sprites/light.json" ] || { echo "Map drawings missing"; failed=1; }
 
