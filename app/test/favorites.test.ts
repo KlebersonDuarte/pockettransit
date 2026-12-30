@@ -113,6 +113,7 @@ it('keeps the favorites of each city apart and deletes all together', () => {
   expect(favorites.get()).toMatchObject({ home: place('Casa'), work: null });
 
   deleteFavorites();
+  core.readNote.mockReturnValue(written());
   expect(hasFavorites()).toBe(false);
   expect(core.writeNote).toHaveBeenLastCalledWith('favorites', null);
 });

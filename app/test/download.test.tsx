@@ -6,6 +6,8 @@ jest.mock('../src/text/messages', () => ({
   phoneLanguage: jest.fn(),
 }));
 
+const LARGER = offer.manifest.replace('10485760', String(30 * 1024 * 1024));
+
 beforeEach(preparePhone);
 afterEach(() => jest.useRealTimers());
 
@@ -42,6 +44,20 @@ describe('download', () => {
     expect(screen.getByText(/You are on mobile data/)).toBeOnTheScreen();
     expect(screen.getByText('Use mobile data for 10.0 MB')).toBeOnTheScreen();
     expect(core.downloadCity).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the network changed', { isMetered: true }, 'Use mobile data for 10.0 MB'],
+    ['the city grew', { manifest: LARGER }, 'Download 30.0 MB'],
+  ])('asks again when %s before the touch', async (_, change, label) => {
+    await start();
+    core.offerCity.mockResolvedValue({ ...offer, ...change });
+    await fireEvent.press(screen.getByText('Download 10.0 MB'));
+    await settle();
+    expect(core.downloadCity).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText(label));
+    await settle();
+    expect(core.downloadCity).toHaveBeenCalledTimes(1);
   });
 
   it('continues an interrupted download', async () => {

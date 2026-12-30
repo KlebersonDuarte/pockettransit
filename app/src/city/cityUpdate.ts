@@ -3,6 +3,7 @@ import type { Failure, Offer } from '../core/transitCore';
 import {
   downloadCity,
   failureOf,
+  missingBytes,
   offerCity,
   openCity,
 } from '../core/transitCore';
@@ -67,6 +68,14 @@ async function askOffer(failure: Failure | null): Promise<CityUpdate> {
   };
 }
 
+/** The person agreed with a size and a network, and both can change before the touch. */
+export function costsMore(latest: Offer, shown: Offer): boolean {
+  return (
+    (latest.isMetered && !shown.isMetered) ||
+    missingBytes(latest) > missingBytes(shown)
+  );
+}
+
 /** The city works without this, so a check that fails says nothing. */
 export async function checkUpdate() {
   const now = Date.now();
@@ -92,11 +101,7 @@ export async function startUpdate(): Promise<boolean> {
   cityUpdate.set({ status: 'downloading', percent: 0 });
   try {
     const latest = await askOffer(null);
-    const costsMore =
-      latest.status === 'offered' &&
-      latest.offer.isMetered &&
-      !shown.offer.isMetered;
-    if (latest.status !== 'offered' || costsMore) {
+    if (latest.status !== 'offered' || costsMore(latest.offer, shown.offer)) {
       cityUpdate.set(latest);
       return false;
     }

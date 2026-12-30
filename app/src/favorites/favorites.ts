@@ -107,9 +107,11 @@ export function deleteFavorites() {
   writeNote(NOTE, null);
 }
 
+/** Also before any city opens, because deleting a city keeps its favorites. */
 export function hasFavorites() {
-  return Object.values(everyCity).some(({ home, work, places, trips }) =>
-    Boolean(home || work || places.length || trips.length),
+  return Object.values(parseFavorites(readNote(NOTE), openCity)).some(
+    ({ home, work, places, trips }) =>
+      Boolean(home || work || places.length || trips.length),
   );
 }
 

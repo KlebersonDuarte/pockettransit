@@ -213,6 +213,19 @@ it('never changes the city of who went on using the app', async () => {
   ).toBeOnTheScreen();
 });
 
+it('deletes the favorites even without a city', async () => {
+  core.writeNote(
+    'favorites',
+    JSON.stringify({ version: 2, cities: { vila: { home: CENTER } } }),
+  );
+  core.installedCities.mockResolvedValue([]);
+  await start();
+  await press('Delete favorites');
+  await press('Delete');
+  expect(core.readNote('favorites')).toBeNull();
+  expect(screen.queryByText('Delete favorites')).toBeNull();
+});
+
 it('asks once about a city touched twice', async () => {
   await start();
   await openCities();

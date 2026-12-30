@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DeleteFavorites } from '../favorites/DeleteFavorites';
 import { type, useTheme } from '../theme/theme';
 import { SeatFabric } from '../ui/SeatFabric';
 import { TextButton } from '../ui/Touch';
@@ -50,6 +51,7 @@ export function DownloadScreen({ state }: Props) {
             </Text>
           )}
           <CityList />
+          <DeleteFavorites />
         </>
       );
     }
