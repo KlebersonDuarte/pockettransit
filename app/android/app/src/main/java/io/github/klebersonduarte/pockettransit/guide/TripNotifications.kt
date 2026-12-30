@@ -53,13 +53,7 @@ class TripNotifications(private val context: Context) {
             }
             alerted = event
         }
-        val isSolved = when (val event = alerted) {
-            is Event.GetOff -> update.ride != event.ride || update.stage != Stage.ON_BUS
-            is Event.Passed -> !update.hasPassed
-            is Event.OffPath -> !update.isOffPath
-            is Event.Over, null -> false
-        }
-        if (isSolved) dismissAlert()
+        if (alerted?.let(update::solves) == true) dismissAlert()
 
         val progress = (update.ridden * STEPS).toInt()
         val content = listOf(

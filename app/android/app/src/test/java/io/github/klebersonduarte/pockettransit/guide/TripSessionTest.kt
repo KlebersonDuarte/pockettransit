@@ -57,6 +57,9 @@ class TripSessionTest {
             TripUpdate(updates.getValue("getOff")).events,
         )
         assertTrue(TripUpdate(updates.getValue("lost")).isEstimated)
+        val estimated = TripUpdate.Event.GetOff(0, isEstimated = true)
+        assertFalse(TripUpdate(updates.getValue("getOff")).solves(estimated))
+        assertTrue(TripUpdate(updates.getValue("riding")).solves(estimated))
         assertEquals(listOf(TripUpdate.Event.Over(isArrival = false)), TripUpdate(updates.getValue("over")).events)
     }
 

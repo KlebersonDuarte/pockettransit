@@ -34,7 +34,16 @@ class TripUpdate(val json: String) {
     val isEstimated = content.getBoolean("isEstimated")
     val hasPassed = content.getBoolean("hasPassed")
     val isOffPath = content.getBoolean("isOffPath")
+    val mustGetOff = content.getBoolean("mustGetOff")
     val isOver = content.getBoolean("isOver")
+
+    /** Whether the alert of this event has nothing more to say. */
+    fun solves(event: Event) = when (event) {
+        is Event.GetOff -> ride != event.ride || !mustGetOff
+        is Event.Passed -> !hasPassed
+        is Event.OffPath -> !isOffPath
+        is Event.Over -> false
+    }
 
     private fun eventOf(event: JSONObject) = when (val name = event.getString("event")) {
         "getOff" -> Event.GetOff(event.getInt("ride"), event.getBoolean("isEstimated"))
