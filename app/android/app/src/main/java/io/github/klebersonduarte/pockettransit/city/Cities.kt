@@ -10,6 +10,9 @@ class Cities(
 ) {
     private val pointer = File(directory, "city")
 
+    /** The pointer cannot follow the open city when the phone is full. */
+    @Volatile private var open: String? = null
+
     fun store(city: String): CityStore {
         if (!NAME.matches(city)) throw CityFailure.WrongAnswer("wrong name of a city")
         return CityStore(directory, city, isTripRunning, usableBytes)
@@ -20,7 +23,7 @@ class Cities(
     fun chosen(): String? {
         val names = installed().map { it.manifest.city }
         val saved = pointer.takeIf { it.isFile }?.readText()
-        return names.find { it == saved } ?: names.firstOrNull()
+        return names.find { it == open } ?: names.find { it == saved } ?: names.firstOrNull()
     }
 
     fun find(city: String): CityStore.Installed {
@@ -29,6 +32,7 @@ class Cities(
     }
 
     fun choose(city: String) {
+        open = city
         if (!pointer.isFile || pointer.readText() != city) CityStore.write(pointer, city)
     }
 

@@ -38,7 +38,8 @@ while read -r permission; do
   fi
 done < <("$tools/aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p")
 
-"$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q dataExtractionRules || {
+manifest="$("$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
+[[ "$manifest" == *dataExtractionRules* ]] || {
   echo "Private files can be copied to another phone"
   failed=1
 }

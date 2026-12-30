@@ -79,6 +79,7 @@ class TripNotifications(private val context: Context) {
     /** Forgets the trip before, so the first content of the next one is always shown. */
     fun restart() {
         dismissAlert()
+        manager.cancel(ENDED_ID)
         shown = null
     }
 
