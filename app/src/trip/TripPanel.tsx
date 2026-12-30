@@ -56,6 +56,7 @@ import {
   piecesOf,
 } from './journeys';
 import { LinePlate } from './LinePlate';
+import { NameText } from '../ui/NameText';
 
 const WRONG_CLOCK_SECONDS = 120;
 
@@ -274,9 +275,9 @@ function Walk({ walk, to }: { walk: WalkStep; to: Spot }) {
         <HangingStraps />
       </View>
       <View style={styles.walk} accessible>
-        <Text style={[type.strong, { color: colors.text }]}>
+        <NameText style={[type.strong, { color: colors.text }]}>
           {messages.walkTo(walk.to?.name ?? to.name)}
-        </Text>
+        </NameText>
         <Text style={[type.body, { color: colors.quiet }]}>
           {messages.walkDetail(
             formatDuration(walk.seconds, messages),
@@ -373,9 +374,9 @@ function Ride(props: RideProps) {
           />
           <View style={styles.line} accessible>
             <LinePlate line={ride.line} />
-            <Text style={[type.body, styles.grow, ink]}>
+            <NameText style={[type.body, styles.grow, ink]}>
               {messages.towards(ride.headsign || ride.line.name)}
-            </Text>
+            </NameText>
           </View>
           <ComingBuses buses={buses} looked={looked} onLook={onLook} />
           {between.length > 0 && (
@@ -396,7 +397,9 @@ function Ride(props: RideProps) {
                 )}
                 style={styles.passed}
               >
-                <Text style={[type.small, styles.grow, ink]}>{stop.name}</Text>
+                <NameText style={[type.small, styles.grow, ink]}>
+                  {stop.name}
+                </NameText>
                 <Text
                   accessibilityLabel={spoken(
                     write(ride.departure + stop.seconds - boarded),
@@ -443,9 +446,9 @@ function StopLine({ name, stop, time, isEstimated: isAbout }: StopLineProps) {
       onPress={() => go({ name: 'stop', stop })}
       style={styles.stopLine}
     >
-      <Text style={[type.strong, styles.grow, { color: colors.text }]}>
+      <NameText style={[type.strong, styles.grow, { color: colors.text }]}>
         {name}
-      </Text>
+      </NameText>
       <Text style={[type.time, { color: colors.text }]}>
         {marked(time, isAbout)}
       </Text>

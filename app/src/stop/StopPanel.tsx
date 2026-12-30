@@ -22,6 +22,7 @@ import { showToast } from '../ui/toast';
 import { IconButton, TextButton } from '../ui/Touch';
 import { useLayout } from '../ui/useLayout';
 import { useText } from '../ui/useText';
+import { NameText } from '../ui/NameText';
 
 const SOON_SECONDS = 3600;
 
@@ -77,11 +78,12 @@ export function StopPanel({ answer, failure, now, lastDay }: Props) {
       header={
         <View style={styles.header}>
           <IconButton icon="back" label={messages.back} onPress={goBack} />
-          <View style={styles.grow}>
-            <Text accessibilityRole="header" style={[type.title, ink]}>
-              {stop?.name ?? messages.stop}
-            </Text>
-          </View>
+          <NameText
+            accessibilityRole="header"
+            style={[type.title, styles.grow, ink]}
+          >
+            {stop?.name ?? messages.stop}
+          </NameText>
           {spot && (
             <IconButton
               icon="star"
@@ -168,9 +170,9 @@ function Departing({ line, moment, now }: DepartingProps) {
         <LinePlate line={line.line} />
       </View>
       <View style={[styles.towards, { flexBasis: 110 * fontScale }]}>
-        <Text style={[type.strong, { color: colors.text }]}>
+        <NameText style={[type.strong, { color: colors.text }]}>
           {line.headsign || line.line.name}
-        </Text>
+        </NameText>
         {later.length > 0 && (
           <Text
             accessibilityLabel={messages.then(

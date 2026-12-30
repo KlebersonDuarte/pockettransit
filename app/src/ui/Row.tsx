@@ -4,6 +4,7 @@ import { type, useTheme } from '../theme/theme';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
 import { Touch } from './Touch';
+import { NameText } from './NameText';
 
 type Props = {
   icon: IconName;
@@ -21,7 +22,9 @@ export function Row({ icon, title, detail, onPress, end }: Props) {
         <Touch onPress={onPress} style={styles.main}>
           <Icon name={icon} color={colors.structure} />
           <View style={styles.text}>
-            <Text style={[type.strong, { color: colors.text }]}>{title}</Text>
+            <NameText style={[type.strong, { color: colors.text }]}>
+              {title}
+            </NameText>
             {!!detail && (
               <Text style={[type.small, { color: colors.quiet }]}>
                 {detail}

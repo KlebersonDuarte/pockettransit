@@ -48,6 +48,7 @@ import {
   renew,
   searchOf,
 } from './plan';
+import { NameText } from '../ui/NameText';
 
 const FIRST_WAYS = 5;
 const NEXT_TIMES = 3;
@@ -142,12 +143,12 @@ function End({ field, spot }: { field: 'from' | 'to'; spot: Spot | null }) {
       <Text style={[type.small, styles.endLabel, { color: colors.quiet }]}>
         {messages[field]}
       </Text>
-      <Text
+      <NameText
         numberOfLines={2}
         style={[type.strong, styles.grow, { color: colors.text }]}
       >
-        {spot?.name}
-      </Text>
+        {spot?.name ?? ''}
+      </NameText>
     </Touch>
   );
 }

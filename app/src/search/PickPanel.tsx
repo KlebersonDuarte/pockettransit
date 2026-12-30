@@ -10,6 +10,7 @@ import { StopButton } from '../ui/StopButton';
 import { TextButton } from '../ui/Touch';
 import { useText } from '../ui/useText';
 import { assignSpot } from './chosen';
+import { NameText } from '../ui/NameText';
 
 export type Picked = { point: Point; near: FoundPlace | null };
 
@@ -42,12 +43,12 @@ export function PickPanel({ field, picked, onRead }: Props) {
         {messages.moveMap}
       </Text>
       <Animated.View key={name} entering={FadeIn.duration(180)}>
-        <Text
+        <NameText
           accessibilityLiveRegion="polite"
           style={[type.title, { color: colors.text }]}
         >
           {name}
-        </Text>
+        </NameText>
       </Animated.View>
       <StopButton label={messages.usePoint} onPress={choose} />
       <TextButton label={messages.back} onPress={goBack} />
