@@ -265,8 +265,9 @@ impl Guide {
     pub fn view(&self, second: i64) -> View {
         let progress = &self.progress;
         let is_silent = second - progress.last_second > SILENT_SECONDS;
-        let is_estimated =
-            self.is_lost(second) || (is_silent && progress.estimated_alerts > progress.ride);
+        // The alert can belong to a part of the trip that comes after the known one.
+        let known = progress.ride + usize::from(progress.stage != Stage::ToStop);
+        let is_estimated = self.is_lost(second) || (is_silent && progress.estimated_alerts > known);
         let shown = if is_estimated {
             self.estimate(second)
         } else {
@@ -518,6 +519,9 @@ impl Guide {
         let was_due = std::mem::replace(&mut self.progress.is_due, is_due);
         if is_due && was_due {
             self.alert(second, events);
+        } else if !is_due && !was_due && self.progress.alerted_at.is_none() {
+            // The estimate came too early, and its alert is still needed.
+            self.progress.estimated_alerts = self.progress.ride;
         }
     }
 

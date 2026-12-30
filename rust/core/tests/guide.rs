@@ -391,6 +391,34 @@ fn an_alert_estimated_before_boarding_does_not_spend_the_next_one() {
 }
 
 #[test]
+fn a_bus_seen_far_from_the_stop_gets_its_alert_back() {
+    let line = straight(6_000.0, &[0.0, 2_000.0, 4_000.0, 6_000.0]);
+    let mut trip = Walkthrough::new(simple_trip(&line), START);
+    trip.drive(&line, 0.0, 1_000.0);
+    trip.blind(340);
+    assert_eq!(trip.kinds(), [ESTIMATED]);
+    trip.drive(&line, 1_200.0, 3_000.0);
+    trip.blind(12);
+    assert!(!trip.guide.view(trip.second).must_get_off);
+    trip.blind(400);
+    assert_eq!(trip.kinds(), [ESTIMATED, ESTIMATED]);
+}
+
+#[test]
+fn a_short_silence_after_an_estimated_alert_does_not_leave_the_bus() {
+    let line = straight(3_000.0, &[0.0, 1_000.0, 3_000.0]);
+    let mut trip = Walkthrough::new(simple_trip(&line), START);
+    trip.drive(&line, 0.0, 960.0);
+    trip.blind(14);
+    assert_eq!(trip.kinds(), [ESTIMATED]);
+    trip.drive(&line, 960.0, 1_000.0);
+    trip.blind(56);
+    let view = trip.guide.view(trip.second);
+    assert_eq!(view.stage, Stage::OnBus);
+    assert!(view.must_get_off && !view.is_estimated);
+}
+
+#[test]
 fn an_estimated_alert_is_seen_as_the_ride_it_belongs_to() {
     let line = straight(2_000.0, &[0.0, 2_000.0]);
     let mut trip = Walkthrough::new(simple_trip(&line), START - 60);
